@@ -2,209 +2,116 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>App del Torneo de Pádel</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Torneo de Pádel | Resultados en Directo</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="stylesheet" href="../assets/torneos.css">
     <style>
-        :root { 
-            --primary: #39ff14; /* Verde pádel / neón */
-            --primary-dark: #2cba0e; 
-            --bg-color: #f4f6f7; 
-            --card-bg: #ffffff; 
-            --text-main: #1a252f; 
-            --text-muted: #7f8c8d; 
-            --accent: #d35400; /* Naranja arcilla */
-            --fav-color: #f1c40f; 
+        :root {
+            --primary: #1f9d55;
+            --primary-dark: #197a42;
+            --primary-soft: #ebfaeb;
+            --header-subtitle: #58d68d;
+            --accent: #d35400;
         }
-        body { 
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
-            background-color: var(--bg-color); 
-            color: var(--text-main); 
-            margin: 0; 
-            padding: 0; 
-            padding-bottom: 20px; 
-        }
-        .header-wrapper { position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-        .header { background-color: var(--text-main); color: white; padding: 15px; text-align: center; cursor: pointer; transition: background-color 0.2s; }
-        .header:active { background-color: #111a21; }
-        .header h1 { margin: 0; font-size: 1.5em; } 
-        .header p { margin: 5px 0 0 0; font-size: 0.9em; color: var(--primary); font-weight: bold;}
-        .top-nav { background: white; display: flex; justify-content: space-around; padding: 10px 0; }
-        .nav-item { text-align: center; color: var(--text-muted); text-decoration: none; font-size: 0.85em; font-weight: bold; cursor: pointer; padding: 8px 10px; border-radius: 8px; transition: all 0.2s; }
-        .nav-item.active { color: var(--primary-dark); background-color: #ebfaeb; }
-        
-        /* MODO DIAGNÓSTICO */
-        .nube-status { text-align: center; padding: 12px; font-size: 0.85em; font-weight: bold; color: #333; background: #fcf3cf; transition: 0.3s; word-wrap: break-word;}
-        .nube-status.error { background: #fadbd8; color: #c0392b; border-bottom: 2px solid #e74c3c; }
-        .nube-status.success { background: #d4efdf; color: #1e8449; }
-
-        .container { padding: 15px; max-width: 800px; margin: 0 auto; }
-        
-        /* SELECTORES Y BUSCADOR */
-        .search-container { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
-        .search-input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 1em; box-sizing: border-box; outline: none; }
-        .search-input:focus { border-color: var(--primary-dark); }
-        
-        .selector-categoria {
-            width: 100%;
-            padding: 12px;
-            border: 2px solid var(--primary-dark);
-            border-radius: 8px;
-            font-size: 1em;
-            font-weight: bold;
-            color: var(--text-main);
-            background-color: #fff;
-            outline: none;
-            cursor: pointer;
-        }
-
-        .btn-fav-filter { background: white; border: 2px solid var(--fav-color); color: #333; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; }
-        .btn-fav-filter.active { background: var(--fav-color); color: white; }
-        .star-icon { cursor: pointer; font-size: 1.3em; transition: transform 0.2s; margin-right: 5px; user-select: none; }
-        
-        /* TARJETAS DE PARTIDOS */
-        .match-card { background: var(--card-bg); border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-left: 5px solid var(--primary-dark); transition: 0.3s; }
-        .match-card.final { border-left-color: var(--accent); }
-        .match-card.is-fav { border-left-color: var(--fav-color); background-color: #fffdf5; border-width: 8px;}
-        .match-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85em; color: var(--text-muted); margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
-        .badge { background: #eee; padding: 3px 8px; border-radius: 10px; font-weight: bold; color: var(--text-main);}
-        .teams { text-align: center; font-size: 1.1em; margin: 15px 0; } .teams b { display: block; margin: 5px 0; } .vs { color: #bdc3c7; font-size: 0.8em; font-weight: bold; }
-        .result-box { background: var(--bg-color); text-align: center; padding: 10px; border-radius: 8px; font-weight: bold; font-size: 1.2em; color: var(--accent); }
-        .result-pending { color: var(--text-muted); font-size: 0.9em; text-align: center; padding: 10px; background: #fafafa; border-radius: 8px; border: 1px dashed #ccc;}
-        
-        /* ESTILOS DE HORARIO EN PARTIDOS */
-        .info-horario {
-            margin-top: 10px;
-            padding: 8px;
-            background-color: #fdfefe;
-            border: 1px solid #e2e8f0;
-            border-radius: 6px;
-            text-align: center;
-            font-size: 0.85em;
-        }
-        .pista-badge {
-            background: #2980b9;
-            color: white;
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-weight: bold;
-            font-size: 0.8em;
-            display: inline-block;
-            margin-right: 5px;
-        }
-        .pista-badge.final-pista {
-            background: #8e44ad;
-        }
-        
-        /* CLASIFICACIONES */
-        .group-container { background: var(--card-bg); border-radius: 12px; padding: 15px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); overflow-x: auto; }
-        .group-container h3 { margin-top: 0; color: var(--text-main); border-bottom: 2px solid var(--primary-dark); padding-bottom: 5px; display: inline-block;}
-        table { width: 100%; border-collapse: collapse; min-width: 350px; }
-        th, td { padding: 8px 4px; text-align: center; border-bottom: 1px solid #eee; font-size: 0.9em; } th { color: var(--text-muted); font-size: 0.8em; text-transform: uppercase; } .text-left { text-align: left; display: flex; align-items: center;} .highlight td { background-color: #ebfaeb; font-weight: bold; }
-        
-        /* DESPLEGABLES */
-        details { margin-bottom: 10px; background: var(--card-bg); border-radius: 8px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border: 1px solid var(--primary-dark); }
-        summary { background-color: #ebfaeb; color: var(--primary-dark); font-size: 1.1em; padding: 15px; font-weight: bold; cursor: pointer; outline: none; list-style: none; display: flex; justify-content: space-between; align-items: center; }
-        summary::-webkit-details-marker { display: none; } summary::after { content: '▼'; font-size: 0.8em; color: var(--text-muted); transition: transform 0.2s;} details[open] > summary::after { transform: rotate(180deg); }
-        .matches-wrapper { padding: 15px; background: #fafafa; }
-        .tab-content { display: none; } .tab-content.active { display: block; }
-        .empty-state { text-align: center; color: var(--text-muted); padding: 40px 20px; }
-        
-        /* CUADROS EN FASE FINAL (BRACKETS) */
-        .bracket-wrapper { overflow-x: auto; padding-bottom: 20px; margin-bottom: 30px;}
-        .bracket-container { display: flex; flex-direction: row; gap: 20px; min-width: 900px; padding: 10px; }
-        .bracket-column { display: flex; flex-direction: column; justify-content: space-around; gap: 15px; flex: 1; }
-        .bracket-match { background: #fff; border: 2px solid #ecf0f1; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-        .bracket-header { background: var(--accent); color: white; text-align: center; font-size: 0.75em; padding: 4px; font-weight: bold; text-transform: uppercase; }
-        .bracket-team { padding: 8px 10px; font-size: 0.85em; border-bottom: 1px solid #ecf0f1; display: flex; justify-content: space-between; align-items: center; }
-        .bracket-team:last-child { border-bottom: none; }
     </style>
-    
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="../assets/firebase-common.js"></script>
 </head>
 <body>
 
     <div class="header-wrapper">
-        <div class="header" onclick="cambiarPestana('tab-partidos', document.querySelectorAll('.nav-item')[0])">
-            <h1>🎾 Torneo de Pádel</h1>
-            <p>Resultados en Directo</p>
-        </div>
-        <div class="top-nav">
-            <div class="nav-item active" onclick="cambiarPestana('tab-partidos', this)">📅 Partidos</div>
-            <div class="nav-item" onclick="cambiarPestana('tab-clasificacion', this)">📊 Grupos</div>
-            <div class="nav-item" onclick="cambiarPestana('tab-final', this)">🏆 Fase Final</div>
-            <div class="nav-item" onclick="cambiarPestana('tab-normas', this)">📜 Normas</div>
-        </div>
+        <header class="header">
+            <div class="header-left">
+                <a href="../index.html" class="btn-portal" aria-label="Volver al portal de torneos">← Portal</a>
+            </div>
+            <div class="header-center">
+                <h1>🎾 Torneo de Pádel</h1>
+                <p>Resultados en Directo</p>
+            </div>
+            <div class="header-right" aria-hidden="true"></div>
+        </header>
+        <nav class="top-nav" role="tablist" aria-label="Secciones del torneo de pádel">
+            <button type="button" class="nav-item active" role="tab" aria-selected="true" onclick="TorneosCommon.cambiarPestana('tab-partidos', this)">📅 Partidos</button>
+            <button type="button" class="nav-item" role="tab" aria-selected="false" onclick="TorneosCommon.cambiarPestana('tab-clasificacion', this)">📊 Grupos</button>
+            <button type="button" class="nav-item" role="tab" aria-selected="false" onclick="TorneosCommon.cambiarPestana('tab-final', this)">🏆 Fase Final</button>
+            <button type="button" class="nav-item" role="tab" aria-selected="false" onclick="TorneosCommon.cambiarPestana('tab-normas', this)">📜 Normas</button>
+        </nav>
     </div>
-    
-    <div class="nube-status" id="statusNube">⏳ Iniciando Diagnóstico de Red...</div>
 
-    <div class="container">
-        
-        <div class="search-container" style="margin-bottom: 15px;">
-            <label for="selectorCategoriaGlobal" style="font-size: 0.85em; font-weight: bold; color: var(--text-muted); text-transform: uppercase;">Selecciona Categoría:</label>
+    <div class="nube-status" id="statusNube" role="status" aria-live="polite">Conectando al torneo... ⏳</div>
+
+    <main class="container">
+        <div id="categoriaSelectorWrapper" class="search-container categoria-wrapper">
+            <label for="selectorCategoriaGlobal" class="field-label">Selecciona Categoría:</label>
             <select id="selectorCategoriaGlobal" class="selector-categoria" onchange="cambiarCategoriaGlobal()">
                 <option value="">Cargando categorías...</option>
             </select>
         </div>
 
-        <div id="tab-partidos" class="tab-content active">
+        <section id="tab-partidos" class="tab-content active" role="tabpanel">
             <div class="search-container">
-                <input type="text" id="buscadorPartidos" class="search-input" placeholder="🔍 Buscar jugador..." onkeyup="filtrarYRenderizar()">
-                <button id="btnFiltroFav" class="btn-fav-filter" onclick="toggleFiltroFavoritos()">⭐ Ver solo Mis Partidos</button>
+                <input type="search" id="buscadorPartidos" class="search-input" placeholder="🔍 Buscar jugador o pareja..." aria-label="Buscar jugador o pareja" oninput="filtrarYRenderizar()">
+                <button type="button" id="btnFiltroFav" class="btn-fav-filter" onclick="toggleFiltroFavoritos()">⭐ Ver solo Mis Partidos</button>
             </div>
-            <h2 style="color: var(--text-main); margin-top: 5px;">Calendario de Enfrentamientos</h2>
+            <h2 class="section-title">Calendario de Enfrentamientos</h2>
             <div id="contenedorPartidos"></div>
-        </div>
+        </section>
 
-        <div id="tab-clasificacion" class="tab-content">
-            <h2 style="color: var(--text-main);">Clasificación General</h2>
-            <p style="font-size: 0.85em; color: var(--text-muted);">Los mejores clasificados avanzan a la Fase Final.</p>
+        <section id="tab-clasificacion" class="tab-content" role="tabpanel">
+            <h2 class="section-title">Clasificación General</h2>
+            <p class="section-subtitle">Los mejores clasificados avanzan a la Fase Final.</p>
             <div id="contenedorClasificaciones"></div>
-        </div>
+        </section>
 
-        <div id="tab-final" class="tab-content">
-            <h2 style="color: var(--text-main);">Cuadro de Eliminatorias</h2>
-            <p style="font-size: 0.85em; color: var(--text-muted);">Desliza hacia la derecha para ver las rondas finales 👉</p>
+        <section id="tab-final" class="tab-content" role="tabpanel">
+            <h2 class="section-title">Cuadro de Eliminatorias</h2>
+            <p class="section-subtitle">Desliza hacia la derecha para ver las rondas finales 👉</p>
             <div id="contenedorBracketsPublicos"></div>
-            <h3 style="border-top: 2px dashed #ccc; padding-top: 20px; margin-top: 30px;">Resultados de Eliminatorias</h3>
+            <h3 class="section-divider">Resultados de Eliminatorias</h3>
             <div id="contenedorFaseFinal"></div>
-        </div>
+        </section>
 
-        <div id="tab-normas" class="tab-content">
-            <h2 style="color: var(--text-main);">Reglamento del Torneo</h2>
-            <div class="match-card" style="border-left-color: #3498db;">
+        <section id="tab-normas" class="tab-content" role="tabpanel">
+            <h2 class="section-title">Reglamento del Torneo</h2>
+            <div class="match-card normas-card">
                 <div class="match-header"><span>📍 Ubicación</span></div>
-                <div style="text-align: center; font-size: 1.1em; margin: 10px 0;"><b>Pistas de Cuarta Fase y Quinta fase</b></div>
+                <div class="normas-value">Pistas de Cuarta Fase y Quinta Fase</div>
             </div>
             <div class="group-container">
-                <h3 style="border-bottom-color: #3498db; color: #3498db;">📜 Reglas de Juego fase de grupos</h3>
-                <ul style="padding-left: 20px; line-height: 1.6; color: var(--text-main);">
-                    <li>Los partidos de grupos se jugarán al que llegue <b>a 9 juegos.</b></li>
+                <h3 class="normas-heading">📜 Reglas de Juego</h3>
+                <ul class="normas-list">
+                    <li>Los partidos de fase de grupos se jugarán al primero que llegue a <b>9 juegos</b>.</li>
                     <li>En la Fase Final, los partidos se disputarán al mejor de <b>3 sets con Super Tie-Break</b> en caso de empate a un set.</li>
-                    <li>Se ruega máxima puntualidad en las pistas asignadas (pistas 1, 2 y 5ª Fase).</li>
+                    <li>Se ruega máxima puntualidad en las pistas asignadas (Pistas 1, 2 y 5ª Fase).</li>
                 </ul>
             </div>
-        </div>
-    </div>
+        </section>
+    </main>
 
 <script>
+    const {
+        initFirebase,
+        escapeHtml,
+        esEquipoDescansa,
+        compararPartidosPorHorario,
+        obtenerHtmlHorario,
+        storage,
+        cambiarPestana
+    } = window.TorneosCommon;
+
     const uiStatus = document.getElementById('statusNube');
-    function logEstado(mensaje, tipo = "info") {
-        uiStatus.innerHTML = mensaje;
-        if(tipo === "error") { uiStatus.className = "nube-status error"; console.error(mensaje); }
-        else if(tipo === "success") { uiStatus.className = "nube-status success"; console.log(mensaje); }
-        else { uiStatus.className = "nube-status"; console.log(mensaje); }
+    function logEstado(mensaje, tipo) {
+        uiStatus.textContent = mensaje;
+        uiStatus.className = 'nube-status' + (tipo ? ' ' + tipo : '');
     }
 
-    window.onerror = function(mensaje, url, linea) {
-        logEstado("🔴 ERROR INTERNO: " + mensaje + " (Línea " + linea + ")", "error");
-        return false;
-    };
+    const { db } = initFirebase();
 
-    let parejas = []; 
+    let parejas = [];
     let partidos = [];
-    let categoriaSeleccionada = "MascOro"; 
+    let categoriaSeleccionada = "MascOro";
 
     const nombresCategorias = {
         "MascOro": "Masculino Oro",
@@ -216,63 +123,40 @@
     };
 
     const arrayCategorias = ["MascOro", "MascPlata", "FemOro", "FemPlata", "Mixto", "Infantil"];
-    const ordenDias = ["J 16", "V 17", "S 18", "D 19", "L 20", "M 21", "X 22", "J 23", "V 24", "S 25"];
-    let textoBusqueda = ""; 
-    let verSoloFavoritos = false; 
-    let miParejaFavoritaId = null;
+    let textoBusqueda = "";
+    let verSoloFavoritos = false;
+    let miParejaFavoritaId = storage.get('padel_favorita_id');
 
-    try {
-        logEstado("⏳ Comprobando almacenamiento local...");
-        if (typeof window.localStorage !== 'undefined') {
-            miParejaFavoritaId = window.localStorage.getItem('padel_favorita_id');
-        }
-        
-        logEstado("⏳ Conectando con la base de datos...");
-        const firebaseConfig = {
-          apiKey: "AIzaSyAEsULVtB_DGK65CseESvzAunU3_MjjaiI",
-          authDomain: "padel-4d591.firebaseapp.com",
-          projectId: "padel-4d591",
-          storageBucket: "padel-4d591.firebasestorage.app",
-          messagingSenderId: "8047356944",
-          appId: "1:8047356944:web:db6ea9e5d99ba371b2ae95",
-          measurementId: "G-1T4924FJ7E"
-        };
-        firebase.initializeApp(firebaseConfig);
-        const db = firebase.firestore();
+    renderizarSelectorCategorias();
 
-        logEstado("⏳ Descargando participantes y partidos...");
-        
-        db.collection("parejas").onSnapshot((qs) => { 
-            parejas = []; 
-            qs.forEach((doc) => { parejas.push(doc.data()); }); 
-            renderizarSelectorCategorias();
-            renderizarClasificaciones(); 
-        }, (error) => {
-            logEstado("🔴 ERROR de conexión (parejas): " + error.message, "error");
-        });
+    db.collection("parejas").onSnapshot((qs) => {
+        parejas = [];
+        qs.forEach((doc) => { parejas.push(doc.data()); });
+        renderizarSelectorCategorias();
+        renderizarClasificaciones();
+    }, (error) => {
+        logEstado("🔴 Error al cargar parejas: " + error.message, "error");
+    });
 
-        db.collection("partidos").onSnapshot((qs) => { 
-            partidos = []; 
-            qs.forEach((doc) => { partidos.push(doc.data()); }); 
-            renderizarSelectorCategorias();
-            filtrarYRenderizar(); 
-            renderizarClasificaciones(); 
-            renderizarBracketsPublicos(); 
-            logEstado("🟢 Sincronizado en tiempo real.", "success");
-        }, (error) => {
-            logEstado("🔴 ERROR de conexión (partidos): " + error.message, "error");
-        });
-
-    } catch(e) {
-        logEstado("🔴 ERROR CRÍTICO: " + e.message, "error");
-    }
+    db.collection("partidos").onSnapshot((qs) => {
+        partidos = [];
+        qs.forEach((doc) => { partidos.push(doc.data()); });
+        renderizarSelectorCategorias();
+        filtrarYRenderizar();
+        renderizarClasificaciones();
+        renderizarBracketsPublicos();
+        logEstado("🟢 Sincronizado en tiempo real", "success");
+    }, (error) => {
+        logEstado("🔴 Error al cargar partidos: " + error.message, "error");
+    });
 
     function renderizarSelectorCategorias() {
         const selector = document.getElementById('selectorCategoriaGlobal');
         let html = "";
         arrayCategorias.forEach(cat => {
             const selected = (cat === categoriaSeleccionada) ? "selected" : "";
-            html += `<option value="${cat}" ${selected}>🏆 Categoría: ${nombresCategorias[cat]}</option>`;
+            const etiqueta = nombresCategorias[cat] || cat;
+            html += `<option value="${escapeHtml(cat)}" ${selected}>🏆 Categoría: ${escapeHtml(etiqueta)}</option>`;
         });
         selector.innerHTML = html;
     }
@@ -284,114 +168,130 @@
         renderizarBracketsPublicos();
     }
 
-    function cambiarPestana(idPestana, el) {
-        document.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active'));
-        document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
-        document.getElementById(idPestana).classList.add('active'); if(el) el.classList.add('active');
-        window.scrollTo(0, 0);
-    }
-    
     function setFavorito(idPareja) {
-        try {
-            if (miParejaFavoritaId === idPareja) { miParejaFavoritaId = null; window.localStorage.removeItem('padel_favorita_id'); } 
-            else { miParejaFavoritaId = idPareja; window.localStorage.setItem('padel_favorita_id', idPareja); }
-            renderizarClasificaciones(); filtrarYRenderizar();
-        } catch (e) { alert("Tu navegador tiene bloqueadas las cookies de almacenamiento local."); }
+        let ok = true;
+        if (miParejaFavoritaId === idPareja) {
+            miParejaFavoritaId = null;
+            ok = storage.remove('padel_favorita_id');
+        } else {
+            miParejaFavoritaId = idPareja;
+            ok = storage.set('padel_favorita_id', idPareja);
+        }
+        if (!ok) {
+            alert("Tu navegador tiene bloqueado el almacenamiento local para guardar favoritos.");
+        }
+        renderizarClasificaciones();
+        filtrarYRenderizar();
+        renderizarBracketsPublicos();
     }
 
     function toggleFiltroFavoritos() {
-        if (!miParejaFavoritaId && !verSoloFavoritos) { 
-            alert("Primero selecciona tu pareja favorita usando la estrella (☆) en la pestaña 'Grupos'."); 
-            cambiarPestana('tab-clasificacion', document.querySelectorAll('.nav-item')[1]); 
-            return; 
+        if (!miParejaFavoritaId && !verSoloFavoritos) {
+            alert("Primero selecciona tu pareja favorita pulsando la estrella (☆) en la pestaña 'Grupos'.");
+            cambiarPestana('tab-clasificacion', document.querySelectorAll('.nav-item')[1]);
+            return;
         }
-        verSoloFavoritos = !verSoloFavoritos; const btn = document.getElementById('btnFiltroFav');
-        if (verSoloFavoritos) { btn.classList.add('active'); btn.innerText = "⭐ Mostrando Mis Partidos"; } else { btn.classList.remove('active'); btn.innerText = "⭐ Ver solo Mis Partidos"; }
+        verSoloFavoritos = !verSoloFavoritos;
+        const btn = document.getElementById('btnFiltroFav');
+        btn.classList.toggle('active', verSoloFavoritos);
+        btn.textContent = verSoloFavoritos ? "⭐ Mostrando Mis Partidos" : "⭐ Ver solo Mis Partidos";
         filtrarYRenderizar();
     }
 
-    function filtrarYRenderizar() {
-        try {
-            textoBusqueda = (document.getElementById('buscadorPartidos').value || "").toLowerCase();
-            
-            let partidosOrdenados = [...partidos].sort((a, b) => {
-                if (!a.dia) return 1;
-                if (!b.dia) return -1;
-                if (a.dia !== b.dia) return ordenDias.indexOf(a.dia) - ordenDias.indexOf(b.dia);
-                return (a.hora || "").localeCompare(b.hora || "");
-            });
+    function obtenerGruposCategoria() {
+        const base = (categoriaSeleccionada === "FemOro" || categoriaSeleccionada === "FemPlata" || categoriaSeleccionada === "Infantil")
+            ? ["Grupo A", "Grupo B"]
+            : ["Grupo A", "Grupo B", "Grupo C", "Grupo D"];
+        const set = new Set(base);
+        parejas.filter(p => p && p.categoria === categoriaSeleccionada && p.grupo && p.grupo !== "Pendiente").forEach(p => set.add(p.grupo));
+        partidos.filter(m => m && m.categoria === categoriaSeleccionada && m.ronda === "Grupos" && m.grupo).forEach(m => set.add(m.grupo));
+        return Array.from(set).sort();
+    }
 
-            let partidosFiltrados = partidosOrdenados.filter(m => {
-                let coincideCategoria = (m.categoria === categoriaSeleccionada);
-                let coincideTexto = true;
-                if (textoBusqueda !== "") coincideTexto = ((m.nombre1 || "").toLowerCase().includes(textoBusqueda)) || ((m.nombre2 || "").toLowerCase().includes(textoBusqueda));
-                let coincideFav = true;
-                if (verSoloFavoritos) coincideFav = (m.id1 === miParejaFavoritaId || m.id2 === miParejaFavoritaId);
-                
-                return coincideCategoria && coincideTexto && coincideFav;
-            });
-            renderizarPartidos(partidosFiltrados);
-        } catch (e) { logEstado("🔴 Error en la búsqueda: " + e.message, "error"); }
+    function filtrarYRenderizar() {
+        textoBusqueda = (document.getElementById('buscadorPartidos').value || "").trim().toLowerCase();
+
+        const partidosOrdenados = [...partidos].sort(compararPartidosPorHorario);
+        const partidosFiltrados = partidosOrdenados.filter(m => {
+            if (!m || m.categoria !== categoriaSeleccionada) return false;
+            if (textoBusqueda !== "") {
+                const n1 = (m.nombre1 || "").toLowerCase();
+                const n2 = (m.nombre2 || "").toLowerCase();
+                if (!n1.includes(textoBusqueda) && !n2.includes(textoBusqueda)) return false;
+            }
+            if (verSoloFavoritos) {
+                return m.id1 === miParejaFavoritaId || m.id2 === miParejaFavoritaId;
+            }
+            return true;
+        });
+
+        renderizarPartidos(partidosFiltrados);
     }
 
     function generarClasificacionArray() {
-        let stats = {}; 
-        let parejasFiltradas = parejas.filter(p => p.categoria === categoriaSeleccionada);
-        parejasFiltradas.forEach(p => { 
-            if(p && p.id) stats[p.id] = { id: p.id, nombre: p.nombre || "Sin Nombre", grupo: p.grupo, pj: 0, pg: 0, pp: 0, jf: 0, jc: 0, dif: 0 }; 
-        });
+        const stats = {};
+        parejas
+            .filter(p => p && p.id && p.categoria === categoriaSeleccionada)
+            .forEach(p => {
+                stats[p.id] = {
+                    id: p.id,
+                    nombre: p.nombre || "Sin Nombre",
+                    grupo: p.grupo,
+                    pj: 0, pg: 0, pp: 0, jf: 0, jc: 0, dif: 0
+                };
+            });
 
         partidos.forEach(m => {
             if (m && m.jugado && m.ronda === "Grupos" && m.categoria === categoriaSeleccionada && stats[m.id1] && stats[m.id2]) {
-                let s1 = stats[m.id1]; let s2 = stats[m.id2]; 
-                s1.pj++; s2.pj++; s1.jf += (m.juegos1 || 0); s1.jc += (m.juegos2 || 0); s2.jf += (m.juegos2 || 0); s2.jc += (m.juegos1 || 0);
-                if (m.juegos1 > m.juegos2) { s1.pg++; s2.pp++; } else if (m.juegos2 > m.juegos1) { s2.pg++; s1.pp++; }
+                const s1 = stats[m.id1];
+                const s2 = stats[m.id2];
+                const j1 = Number(m.juegos1) || 0;
+                const j2 = Number(m.juegos2) || 0;
+                s1.pj++; s2.pj++;
+                s1.jf += j1; s1.jc += j2;
+                s2.jf += j2; s2.jc += j1;
+                if (j1 > j2) { s1.pg++; s2.pp++; }
+                else if (j2 > j1) { s2.pg++; s1.pp++; }
             }
         });
-        return Object.values(stats).map(s => { s.dif = s.jf - s.jc; return s; }).sort((a, b) => { 
-            if (b.pg !== a.pg) return b.pg - a.pg; if (b.dif !== a.dif) return b.dif - a.dif; if (b.jf !== a.jf) return b.jf - a.jf; return (a.nombre || "").localeCompare(b.nombre || ""); 
-        });
-    }
 
-    function obtenerHtmlHorario(partido, esFinal = false) {
-        if (partido.dia && partido.hora) {
-            let clasePista = esFinal ? 'pista-badge final-pista' : 'pista-badge';
-            return `
-                <div class="info-horario">
-                    <span class="${clasePista}">${partido.pista || 'Sin Pista'}</span> 
-                    <span style="color: #2980b9; font-weight: bold;">🗓️ ${partido.dia} a las 🕒 ${partido.hora}</span>
-                </div>`;
-        } else {
-            return `<div class="result-pending" style="margin-top: 10px;">⚠️ Pendiente de asignar horario</div>`;
-        }
+        return Object.values(stats)
+            .filter(s => !esEquipoDescansa(s.nombre))
+            .map(s => { s.dif = s.jf - s.jc; return s; })
+            .sort((a, b) => {
+                if (b.pg !== a.pg) return b.pg - a.pg;
+                if (b.dif !== a.dif) return b.dif - a.dif;
+                if (b.jf !== a.jf) return b.jf - a.jf;
+                return a.nombre.localeCompare(b.nombre);
+            });
     }
 
     function renderizarPartidos(partidosAMostrar) {
-        let hGrupos = ""; let hFinal = ""; let abrirDesplegables = (textoBusqueda !== "" || verSoloFavoritos) ? "open" : "";
-        
-        const gruposPosibles = (categoriaSeleccionada === "FemOro" || categoriaSeleccionada === "FemPlata" || categoriaSeleccionada === "Infantil") ? ["Grupo A", "Grupo B"] : ["Grupo A", "Grupo B", "Grupo C", "Grupo D"];
+        let hGrupos = "";
+        let hFinal = "";
+        const abrirDesplegables = (textoBusqueda !== "" || verSoloFavoritos) ? "open" : "";
+        const gruposPosibles = obtenerGruposCategoria();
 
         gruposPosibles.forEach(grp => {
-            let pGrp = partidosAMostrar.filter(p => p.ronda === "Grupos" && p.grupo === grp);
-            if(pGrp.length > 0) {
-                hGrupos += `<details ${abrirDesplegables}><summary>${grp}</summary><div class="matches-wrapper">`;
+            const pGrp = partidosAMostrar.filter(p => p.ronda === "Grupos" && p.grupo === grp);
+            if (pGrp.length > 0) {
+                hGrupos += `<details ${abrirDesplegables}><summary><span>${escapeHtml(grp)}</span><span class="summary-count">${pGrp.length} ${pGrp.length === 1 ? 'partido' : 'partidos'}</span></summary><div class="matches-wrapper">`;
                 pGrp.forEach(m => {
-                    let esFav = (m.id1 === miParejaFavoritaId || m.id2 === miParejaFavoritaId); let claseFav = esFav ? "is-fav" : "";
-                    
-                    let resHtml = m.jugado 
-                        ? `<div class="result-box">Resultado: ${m.juegos1} - ${m.juegos2}</div>` 
-                        : obtenerHtmlHorario(m, false);
+                    const esFav = (m.id1 === miParejaFavoritaId || m.id2 === miParejaFavoritaId);
+                    const resHtml = m.jugado
+                        ? `<div class="result-box">Resultado: ${escapeHtml(m.juegos1 ?? 0)} - ${escapeHtml(m.juegos2 ?? 0)}</div>`
+                        : obtenerHtmlHorario(m, { esFinal: false, campoLabel: 'Sin Pista', textoPendiente: '🕒 Horario pendiente de asignar' });
 
                     hGrupos += `
-                        <div class="match-card ${claseFav}">
+                        <div class="match-card ${esFav ? 'is-fav' : ''}">
                             <div class="match-header">
-                                <span><span class="badge">Grupos</span></span> 
-                                ${esFav ? '⭐ Mi Partido' : ''}
+                                <span class="badge">Grupos</span>
+                                ${esFav ? '<span class="fav-pill">⭐ Mi Partido</span>' : ''}
                             </div>
                             <div class="teams">
-                                <b>${m.nombre1 || 'Por definir'}</b>
+                                <b>${escapeHtml(m.nombre1 || 'Por definir')}</b>
                                 <span class="vs">VS</span>
-                                <b>${m.nombre2 || 'Por definir'}</b>
+                                <b>${escapeHtml(m.nombre2 || 'Por definir')}</b>
                             </div>
                             ${resHtml}
                         </div>`;
@@ -400,81 +300,144 @@
             }
         });
 
-        let faseFinalFiltrada = partidosAMostrar.filter(p => p.ronda !== "Grupos").sort((a,b) => (a.cruce || "").localeCompare(b.cruce || ""));
-        faseFinalFiltrada.forEach(m => {
-            let esFav = (m.id1 === miParejaFavoritaId || m.id2 === miParejaFavoritaId); let claseFav = esFav ? "is-fav" : "";
-            
-            let resHtml = m.jugado 
-                ? `<div class="result-box" style="color:var(--accent);">${m.resultadoSets || (m.juegos1 + ' - ' + m.juegos2)}</div>` 
-                : obtenerHtmlHorario(m, true);
+        const faseFinalFiltrada = partidosAMostrar
+            .filter(p => p.ronda !== "Grupos")
+            .sort((a, b) => (a.cruce || "").localeCompare(b.cruce || ""));
 
+        faseFinalFiltrada.forEach(m => {
+            const esFav = (m.id1 === miParejaFavoritaId || m.id2 === miParejaFavoritaId);
+            const resultadoTexto = m.resultadoSets || ((m.juegos1 ?? 0) + ' - ' + (m.juegos2 ?? 0));
+            const resHtml = m.jugado
+                ? `<div class="result-box final-res">${escapeHtml(resultadoTexto)}</div>`
+                : obtenerHtmlHorario(m, { esFinal: true, campoLabel: 'Sin Pista', textoPendiente: '🕒 Horario pendiente de asignar' });
+
+            const catNombre = nombresCategorias[m.categoria] || m.categoria || '';
             hFinal += `
-                <div class="match-card final ${claseFav}">
+                <div class="match-card final ${esFav ? 'is-fav' : ''}">
                     <div class="match-header">
-                        <span><span class="badge" style="background:var(--accent); color:white;">${nombresCategorias[m.categoria]} - ${m.cruce}</span></span> 
-                        ${esFav ? '⭐ Mi Partido' : ''}
+                        <span class="badge badge-final">${escapeHtml(catNombre)} · ${escapeHtml(m.cruce || 'Eliminatoria')}</span>
+                        ${esFav ? '<span class="fav-pill">⭐ Mi Partido</span>' : ''}
                     </div>
                     <div class="teams">
-                        <b>${m.nombre1 || 'Por definir'}</b>
+                        <b>${escapeHtml(m.nombre1 || 'Por definir')}</b>
                         <span class="vs">VS</span>
-                        <b>${m.nombre2 || 'Por definir'}</b>
+                        <b>${escapeHtml(m.nombre2 || 'Por definir')}</b>
                     </div>
                     ${resHtml}
                 </div>`;
         });
-        document.getElementById('contenedorPartidos').innerHTML = hGrupos || `<div class="empty-state">No hay partidos para esta categoría/búsqueda.</div>`; 
-        document.getElementById('contenedorFaseFinal').innerHTML = hFinal || `<div class="empty-state">No se están jugando eliminatorias en esta categoría.</div>`;
+
+        const msgVacioPartidos = (textoBusqueda || verSoloFavoritos)
+            ? `No se encontraron partidos${textoBusqueda ? ` para "${escapeHtml(textoBusqueda)}"` : ''}.`
+            : `Todavía no hay partidos publicados para ${escapeHtml(nombresCategorias[categoriaSeleccionada] || categoriaSeleccionada)}.`;
+
+        document.getElementById('contenedorPartidos').innerHTML = hGrupos || `<div class="empty-state">${msgVacioPartidos}</div>`;
+        document.getElementById('contenedorFaseFinal').innerHTML = hFinal || `<div class="empty-state">Todavía no hay eliminatorias publicadas en esta categoría.</div>`;
     }
 
     function renderizarClasificaciones() {
-        let clas = generarClasificacionArray(); let html = "";
-        const gruposPosibles = (categoriaSeleccionada === "FemOro" || categoriaSeleccionada === "FemPlata" || categoriaSeleccionada === "Infantil") ? ["Grupo A", "Grupo B"] : ["Grupo A", "Grupo B", "Grupo C", "Grupo D"];
+        const clas = generarClasificacionArray();
+        let html = "";
+        const gruposPosibles = obtenerGruposCategoria();
 
         gruposPosibles.forEach(grp => {
-            let g = clas.filter(c => c.grupo === grp);
+            const g = clas.filter(c => c.grupo === grp);
             if (g.length > 0) {
-                let h = `<div class="group-container"><h3>${grp}</h3><table><tr><th class="text-left">Pareja</th><th>PJ</th><th>PG</th><th>JF</th><th>JC</th></tr>`;
-                g.forEach((s, i) => { 
-                    let esFav = (s.id === miParejaFavoritaId); let iconEstrella = esFav ? "⭐" : "☆"; let colorEstrella = esFav ? "color: var(--fav-color);" : "color: #bdc3c7;";
-                    h += `<tr ${i < 2 ? 'class="highlight"' : ''}><td class="text-left"><span class="star-icon" style="${colorEstrella}" onclick="setFavorito('${s.id}')" title="Marcar como favorito">${iconEstrella}</span><b>${s.nombre}</b></td><td>${s.pj}</td><td>${s.pg}</td><td style="color:#2cba0e; font-weight:bold;">${s.jf}</td><td style="color:#e74c3c;">${s.jc}</td></tr>`; 
+                let h = `<div class="group-container"><h3>${escapeHtml(grp)}</h3><table class="standings-table"><thead><tr><th class="col-team">Pareja</th><th>PJ</th><th>PG</th><th title="Juegos a favor">JF</th><th title="Juegos en contra">JC</th></tr></thead><tbody>`;
+                g.forEach((s, i) => {
+                    const esFav = (s.id === miParejaFavoritaId);
+                    h += `
+                        <tr ${i < 2 ? 'class="highlight"' : ''}>
+                            <td class="col-team">
+                                <div class="team-cell">
+                                    <button type="button" class="star-btn ${esFav ? 'is-fav' : ''}" data-fav-id="${escapeHtml(s.id)}" aria-label="${esFav ? 'Quitar de favoritos' : 'Marcar como favorito'}: ${escapeHtml(s.nombre)}" title="Marcar como favorito">${esFav ? '⭐' : '☆'}</button>
+                                    <span>${escapeHtml(s.nombre)}</span>
+                                </div>
+                            </td>
+                            <td>${s.pj}</td>
+                            <td><b>${s.pg}</b></td>
+                            <td class="stat-pos">${s.jf}</td>
+                            <td class="stat-neg">${s.jc}</td>
+                        </tr>`;
                 });
-                html += h + `</table></div>`;
+                html += h + `</tbody></table></div>`;
             }
         });
-        document.getElementById('contenedorClasificaciones').innerHTML = html || `<div class="empty-state">Selecciona una categoría válida para ver clasificaciones.</div>`;
+
+        const nombreCat = nombresCategorias[categoriaSeleccionada] || categoriaSeleccionada;
+        document.getElementById('contenedorClasificaciones').innerHTML = html || `<div class="empty-state">Todavía no hay clasificaciones publicadas para ${escapeHtml(nombreCat)}.</div>`;
     }
 
-    function renderizarBracketsPublicos() {
-        const contenedor = document.getElementById('contenedorBracketsPublicos'); 
-        
-        let pFinales = partidos.filter(p => p.ronda !== "Grupos" && p.categoria === categoriaSeleccionada);
-        if (pFinales.length === 0) return contenedor.innerHTML = `<div class="empty-state">El cuadro final se generará tras la fase de grupos de esta categoría.</div>`;
+    document.getElementById('contenedorClasificaciones').addEventListener('click', function (e) {
+        const btn = e.target.closest('.star-btn[data-fav-id]');
+        if (btn) setFavorito(btn.getAttribute('data-fav-id'));
+    });
 
-        const renderMatch = (rondaNombre, arrayPartidos, color) => {
-            let html = "";
-            arrayPartidos.forEach(m => {
-                let wId = m.jugado ? (m.ganadorId || "") : "";
-                const s = (isW, isP, idTeam) => { let style = ""; if(idTeam && idTeam === miParejaFavoritaId) style += "background-color: #fffbdd; border-left: 3px solid var(--fav-color); "; if(isW) style += "color:#2cba0e; font-weight:bold;"; else if(isP && !isW) style += "text-decoration:line-through; color:#bdc3c7;"; return style; };
-                html += `<div class="bracket-match"><div class="bracket-header" style="background:${color};">${m.cruce || 'Cruce'}</div><div class="bracket-team" style="${s(wId === m.id1, m.jugado, m.id1)}"><span>${m.nombre1||'Por definir'}</span>${wId === m.id1 ? ' 🏆' : ''}</div><div class="bracket-team" style="${s(wId === m.id2, m.jugado, m.id2)}"><span>${m.nombre2||'Por definir'}</span>${wId === m.id2 ? ' 🏆' : ''}</div></div>`;
-            });
-            return html;
+    function renderizarBracketsPublicos() {
+        const contenedor = document.getElementById('contenedorBracketsPublicos');
+        const pFinales = partidos.filter(p => p.ronda !== "Grupos" && p.categoria === categoriaSeleccionada);
+
+        if (pFinales.length === 0) {
+            contenedor.innerHTML = `<div class="empty-state">El cuadro final se generará tras la fase de grupos de esta categoría.</div>`;
+            return;
+        }
+
+        const renderTeam = (nombre, idTeam, wId, isPlayed, defName) => {
+            if (!nombre || nombre === 'Por definir') {
+                return `<div class="bracket-team placeholder-team"><span class="bracket-team-name">${escapeHtml(defName)}</span></div>`;
+            }
+            const isWinner = isPlayed && wId && wId === idTeam;
+            const isLoser = isPlayed && wId && wId !== idTeam;
+            const isFav = idTeam && idTeam === miParejaFavoritaId;
+            const classes = [
+                'bracket-team',
+                isWinner ? 'is-winner' : '',
+                isLoser ? 'is-loser' : '',
+                isFav ? 'is-fav' : ''
+            ].filter(Boolean).join(' ');
+            return `<div class="${classes}"><span class="bracket-team-name">${escapeHtml(nombre)}</span>${isWinner ? '<span>🏆</span>' : ''}</div>`;
         };
 
-        let html = `<div class="bracket-wrapper"><div class="bracket-container">`;
+        const renderMatchCard = (m, titulo, headerClass, def1, def2, isGrandFinal) => {
+            if (!m) {
+                return `
+                    <div class="bracket-match ${isGrandFinal ? 'is-grand-final' : ''}">
+                        <div class="bracket-header ${headerClass}">${escapeHtml(titulo)}</div>
+                        ${renderTeam('', '', '', false, def1)}
+                        ${renderTeam('', '', '', false, def2)}
+                    </div>`;
+            }
+            const wId = m.jugado ? (m.ganadorId || '') : '';
+            return `
+                <div class="bracket-match ${isGrandFinal ? 'is-grand-final' : ''}">
+                    <div class="bracket-header ${headerClass}">${escapeHtml(m.cruce || titulo)}</div>
+                    ${renderTeam(m.nombre1, m.id1, wId, m.jugado, def1)}
+                    ${renderTeam(m.nombre2, m.id2, wId, m.jugado, def2)}
+                </div>`;
+        };
 
-        if (categoriaSeleccionada === "FemOro" || categoriaSeleccionada === "FemPlata" || categoriaSeleccionada === "Infantil") {
-            let sem = pFinales.filter(p => p.ronda === "Fase Final" && (p.cruce === "Semi 1" || p.cruce === "Semi 2")).sort((a,b) => (a.cruce || "").localeCompare(b.cruce || ""));
-            let fin = pFinales.filter(p => p.ronda === "Fase Final" && p.cruce === "Final").sort((a,b) => (a.cruce || "").localeCompare(b.cruce || ""));
-            if(sem.length > 0) html += `<div class="bracket-column">${renderMatch("Semifinal", sem, "#9b59b6")}</div>`; 
-            if(fin.length > 0 || sem.length > 0) html += `<div class="bracket-column" style="justify-content: center;">${renderMatch("Final", fin, "#e67e22")}</div>`;
-        } else {
-            let q1 = pFinales.filter(p => p.ronda === "Fase Final" && p.cruce.includes("vs")).sort((a,b) => (a.cruce || "").localeCompare(b.cruce || ""));
-            let sem = pFinales.filter(p => p.ronda === "Fase Final" && (p.cruce === "Semi 1" || p.cruce === "Semi 2")).sort((a,b) => (a.cruce || "").localeCompare(b.cruce || ""));
-            let fin = pFinales.filter(p => p.ronda === "Fase Final" && p.cruce === "Final").sort((a,b) => (a.cruce || "").localeCompare(b.cruce || ""));
-            if(q1.length > 0) html += `<div class="bracket-column">${renderMatch("Cuartos", q1, "#34495e")}</div>`; 
-            if(sem.length > 0 || q1.length > 0) html += `<div class="bracket-column">${renderMatch("Semifinal", sem, "#9b59b6")}</div>`; 
-            if(fin.length > 0 || sem.length > 0) html += `<div class="bracket-column" style="justify-content: center;">${renderMatch("Final", fin, "#e67e22")}</div>`;
+        const esDosGrupos = (categoriaSeleccionada === "FemOro" || categoriaSeleccionada === "FemPlata" || categoriaSeleccionada === "Infantil");
+        const s1 = pFinales.find(p => p.cruce === "Semi 1");
+        const s2 = pFinales.find(p => p.cruce === "Semi 2");
+        const fin = pFinales.find(p => p.cruce === "Final");
+
+        let html = `<div class="bracket-wrapper"><div class="bracket-container ${esDosGrupos ? 'cols-2' : ''}">`;
+
+        if (!esDosGrupos) {
+            const q1 = pFinales.filter(p => (p.cruce || "").includes("vs")).sort((a, b) => (a.cruce || "").localeCompare(b.cruce || ""));
+            if (q1.length > 0) {
+                html += `<div class="bracket-column">${q1.map(m => renderMatchCard(m, m.cruce, 'round-qf', 'Por definir', 'Por definir', false)).join('')}</div>`;
+            }
         }
+
+        html += `<div class="bracket-column">`;
+        html += renderMatchCard(s1, 'Semifinal 1', 'round-sf', 'Por definir', 'Por definir', false);
+        html += renderMatchCard(s2, 'Semifinal 2', 'round-sf', 'Por definir', 'Por definir', false);
+        html += `</div>`;
+
+        html += `<div class="bracket-column is-final">`;
+        html += renderMatchCard(fin, 'GRAN FINAL', 'round-final', 'Ganador Semi 1', 'Ganador Semi 2', true);
+        html += `</div>`;
 
         contenedor.innerHTML = html + `</div></div>`;
     }

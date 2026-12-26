@@ -2,382 +2,442 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel del Árbitro - Torneo de Fútbol</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="stylesheet" href="../assets/anotador.css">
     <style>
-        :root { 
-            --primary: #e67e22; 
-            --primary-dark: #d35400; 
-            --bg-color: #f4f7f6; 
-            --card-bg: #ffffff; 
-            --text-main: #2c3e50; 
-            --text-muted: #7f8c8d; 
-            --success: #27ae60;
-            --btn-gray: #ecf0f1;
+        :root {
+            --primary: #d35400;
+            --primary-dark: #a04000;
+            --header-subtitle: #f5b041;
         }
-        body { 
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
-            background-color: var(--bg-color); 
-            color: var(--text-main); 
-            margin: 0; 
-            padding: 0; 
-            padding-bottom: 30px; 
-            user-select: none; /* Evita que el texto se seleccione al hacer toques rápidos */
-        }
-        .header { 
-            background-color: var(--text-main); 
-            color: white; 
-            padding: 20px 15px; 
-            text-align: center; 
-            position: sticky; 
-            top: 0; 
-            z-index: 100; 
-            box-shadow: 0 2px 10px rgba(0,0,0,0.2); 
-        }
-        .header h1 { margin: 0; font-size: 1.4em; } 
-        .header p { margin: 5px 0 0 0; font-size: 0.9em; color: var(--primary); font-weight: bold;}
-        
-        .container { padding: 15px; max-width: 600px; margin: 0 auto; }
-        
-        .nube-status { 
-            text-align: center; 
-            padding: 10px; 
-            font-size: 0.85em; 
-            color: #7f8c8d; 
-            background: #fcf3cf; 
-            margin-bottom: 15px;
-            border-radius: 8px;
-            font-weight: bold;
-        }
-        .nube-status.success { background: #d4efdf; color: #1e8449; }
-
-        .match-card { 
-            background: var(--card-bg); 
-            border-radius: 12px; 
-            padding: 20px; 
-            margin-bottom: 20px; 
-            box-shadow: 0 4px 8px rgba(0,0,0,0.1); 
-            border-left: 6px solid var(--primary); 
-        }
-        .match-card.final { border-left-color: #8e44ad; }
-        
-        .match-header { 
-            display: flex; 
-            justify-content: space-between; 
-            align-items: center; 
-            font-size: 0.9em; 
-            margin-bottom: 15px; 
-            border-bottom: 1px solid #eee; 
-            padding-bottom: 10px; 
-        }
-        .badge { background: #eee; padding: 4px 10px; border-radius: 12px; font-weight: bold; color: var(--text-main);}
-        
-        .info-horario {
-            font-size: 0.9em;
-            color: var(--primary-dark);
-            font-weight: bold;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .teams { text-align: center; font-size: 1.2em; margin: 15px 0; display: flex; justify-content: space-between; align-items: center;} 
-        .team-name { flex: 1; font-weight: bold; }
-        .vs { color: #bdc3c7; font-size: 0.8em; margin: 0 10px; }
-
-        /* NUEVOS ESTILOS PARA LOS MARCADORES */
-        .score-panel {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: #f8f9f9;
-            padding: 15px 10px;
-            border-radius: 8px;
-            margin-top: 15px;
-        }
-
-        .score-control {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .btn-counter {
-            width: 45px;
-            height: 45px;
-            font-size: 1.5em;
-            font-weight: bold;
-            color: var(--text-main);
-            background-color: var(--btn-gray);
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            transition: background-color 0.1s;
-        }
-        .btn-counter:active { background-color: #bdc3c7; transform: scale(0.95); }
-        .btn-counter.add { background-color: #d4efdf; color: #1e8449; }
-        .btn-counter.add:active { background-color: #a9dfbf; }
-        .btn-counter.sub { background-color: #fadbd8; color: #c0392b; }
-        .btn-counter.sub:active { background-color: #f5b7b1; }
-
-        .score-display {
-            font-size: 2em;
-            font-weight: bold;
-            min-width: 40px;
-            text-align: center;
-        }
-
-        .score-divider {
-            font-size: 1.5em;
-            font-weight: bold;
-            color: #bdc3c7;
-        }
-
-        input[type="text"].input-final, select.select-final {
-            width: 100%;
-            padding: 12px;
-            font-size: 1em;
-            border: 2px solid #ccc;
-            border-radius: 8px;
-            margin-bottom: 10px;
-            box-sizing: border-box;
-        }
-
-        button.btn-save { 
-            width: 100%; 
-            padding: 15px; 
-            font-size: 1.1em; 
-            font-weight: bold; 
-            color: white; 
-            background-color: var(--success); 
-            border: none; 
-            border-radius: 8px; 
-            margin-top: 15px; 
-            cursor: pointer; 
-            transition: background-color 0.2s;
-        }
-        button.btn-save:active { background-color: #1e8449; }
-
-        .empty-state { text-align: center; color: var(--text-muted); padding: 40px 20px; font-size: 1.1em; }
     </style>
-
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="../assets/firebase-common.js"></script>
 </head>
 <body>
 
-    <div class="header">
-        <h1>⏱️ App del Árbitro</h1>
-        <p>Actualización de Resultados en Directo</p>
+    <header class="header">
+        <div class="header-left">
+            <a href="../index.html" class="nav-link-btn">← Portal</a>
+        </div>
+        <div class="header-center">
+            <h1>⏱️ Árbitro · Fútbol</h1>
+            <p>Actualización de Resultados</p>
+        </div>
+        <div class="header-right">
+            <a href="./index.html" class="nav-link-btn">Ver torneo</a>
+        </div>
+    </header>
+
+    <div class="status-bar" id="statusNube" role="status" aria-live="polite">🔒 Verificando sesión...</div>
+
+    <div class="auth-bar" id="authBar">
+        <span class="auth-user-info" id="authUserEmail"></span>
+        <button type="button" class="btn-logout" id="btnLogout">Cerrar sesión</button>
     </div>
 
-    <div class="container">
-        <div class="nube-status" id="statusNube">☁️ Conectando a la base de datos...</div>
-        
-        <h2 style="color: var(--text-main); border-bottom: 2px solid #ccc; padding-bottom: 10px;">Partidos Pendientes</h2>
-        
-        <div id="contenedorPartidos">
+    <main class="container">
+        <!-- Panel de inicio de sesión -->
+        <section id="loginPanel" class="auth-panel" style="display: none;">
+            <h2>🔐 Acceso para Árbitros</h2>
+            <p>Inicia sesión con tu cuenta autorizada para actualizar resultados oficiales de Fútbol.</p>
+            <form id="loginForm" novalidate>
+                <div class="form-group">
+                    <label for="authEmail">Correo electrónico</label>
+                    <input type="email" id="authEmail" class="auth-input" autocomplete="username" placeholder="arbitro@ejemplo.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="authPassword">Contraseña</label>
+                    <input type="password" id="authPassword" class="auth-input" autocomplete="current-password" placeholder="••••••••" required>
+                </div>
+                <button type="submit" id="btnLogin" class="btn-login">Entrar al panel</button>
+                <div id="authError" class="auth-error" role="alert"></div>
+            </form>
+        </section>
+
+        <!-- Panel si el usuario inició sesión pero su UID no está en arbitros/{uid} -->
+        <section id="unauthorizedPanel" class="auth-panel" style="display: none;">
+            <h2>⛔ Cuenta sin permisos de árbitro</h2>
+            <p>Has iniciado sesión como <strong id="unauthEmail"></strong>, pero tu UID todavía no está autorizado en la colección <code>arbitros</code> de Firestore.</p>
+            <div class="uid-box" id="unauthUid"></div>
+            <button type="button" id="btnCopyUid" class="btn-login" style="margin-bottom: 10px;">📋 Copiar mi UID</button>
+            <button type="button" id="btnLogoutUnauth" class="btn-logout" style="width: 100%; padding: 11px;">Cerrar sesión</button>
+        </section>
+
+        <!-- Contenido protegido del panel -->
+        <section id="appProtected" class="app-protected">
+            <div class="search-container">
+                <input type="search" id="buscadorAnotador" class="search-input" placeholder="🔍 Buscar equipo..." aria-label="Buscar equipo" oninput="renderizarPartidos()">
             </div>
-    </div>
+
+            <div class="filtros">
+                <select id="filtroCategoria" class="primary-select" aria-label="Filtrar por categoría" onchange="renderizarPartidos()">
+                    <option value="todas">🏆 Todas las categorías</option>
+                </select>
+                <div class="filtros-row">
+                    <select id="filtroEstado" aria-label="Filtrar por estado" onchange="renderizarPartidos()">
+                        <option value="pendientes">⏳ Pendientes</option>
+                        <option value="jugados">✅ Jugados (Corregir)</option>
+                        <option value="todos">Todos</option>
+                    </select>
+                    <select id="filtroFase" aria-label="Filtrar por fase" onchange="renderizarPartidos()">
+                        <option value="todos">Todas las Fases</option>
+                        <option value="Grupos">Grupos</option>
+                        <option value="Fase Final">Eliminatorias</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="contenedorPartidos"></div>
+        </section>
+    </main>
 
 <script>
-    const firebaseConfig = {
-      apiKey: "AIzaSyAEsULVtB_DGK65CseESvzAunU3_MjjaiI",
-      authDomain: "padel-4d591.firebaseapp.com",
-      projectId: "padel-4d591",
-      storageBucket: "padel-4d591.firebasestorage.app",
-      messagingSenderId: "8047356944",
-      appId: "1:8047356944:web:db6ea9e5d99ba371b2ae95",
-      measurementId: "G-1T4924FJ7E"
-    };
+    const {
+        initFirebase,
+        escapeHtml,
+        compararPartidosPorHorario,
+        crearGestorBorradores,
+        initRefereeAuth
+    } = window.TorneosCommon;
 
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.firestore();
+    const { db, auth } = initFirebase({ withAuth: true });
+    const borradores = crearGestorBorradores('borradores_futbol_v1');
 
     let partidos = [];
-    const ordenDias = ["J 16", "V 17", "S 18", "D 19", "L 20", "M 21", "X 22", "J 23", "V 24", "S 25"];
+    let unsubscribePartidos = null;
 
-    db.collection("partidos_futbol").onSnapshot((qs) => { 
-        partidos = []; 
-        qs.forEach((doc) => { partidos.push(doc.data()); }); 
-        
-        const statusBox = document.getElementById('statusNube');
-        statusBox.innerHTML = "🟢 Conectado y Sincronizado"; 
-        statusBox.className = "nube-status success";
-        
-        renderizarPartidosPendientes();
-    }, (err) => {
-        document.getElementById('statusNube').innerHTML = "🔴 Error de conexión: " + err.message;
-        document.getElementById('statusNube').className = "nube-status";
+    initRefereeAuth({
+        db,
+        auth,
+        onAuthorized: iniciarEscuchaPartidos,
+        onSignedOut: detenerEscuchaPartidos
     });
 
-    // Función para manejar los botones de suma y resta
-    function cambiarMarcador(idPartido, equipoNum, cantidad) {
-        const marcadorElement = document.getElementById(`g${equipoNum}-${idPartido}`);
-        let valorActual = parseInt(marcadorElement.innerText) || 0;
-        let nuevoValor = valorActual + cantidad;
-        
-        // Evitamos que haya goles negativos
-        if (nuevoValor < 0) nuevoValor = 0; 
-        
-        marcadorElement.innerText = nuevoValor;
+    function iniciarEscuchaPartidos() {
+        detenerEscuchaPartidos();
+        const statusBox = document.getElementById('statusNube');
+        statusBox.textContent = "☁️ Conectando a la base de datos...";
+        statusBox.className = "status-bar";
+
+        unsubscribePartidos = db.collection("partidos_futbol").onSnapshot((qs) => {
+            partidos = [];
+            qs.forEach((doc) => {
+                const data = doc.data() || {};
+                partidos.push(Object.assign({ id: doc.id }, data));
+            });
+
+            borradores.prune(partidos.map(p => p.id));
+            actualizarSelectCategorias();
+            renderizarPartidos();
+
+            statusBox.textContent = "🟢 Conectado y Sincronizado";
+            statusBox.className = "status-bar success";
+        }, (err) => {
+            statusBox.textContent = "🔴 Error de conexión: " + err.message;
+            statusBox.className = "status-bar error";
+        });
     }
 
-    function renderizarPartidosPendientes() {
-        const contenedor = document.getElementById('contenedorPartidos');
-        
-        let pendientes = partidos.filter(p => !p.jugado);
+    function detenerEscuchaPartidos() {
+        if (unsubscribePartidos) {
+            unsubscribePartidos();
+            unsubscribePartidos = null;
+        }
+        partidos = [];
+    }
 
-        pendientes.sort((a, b) => {
-            if (!a.dia && b.dia) return 1;
-            if (a.dia && !b.dia) return -1;
-            if (!a.dia && !b.dia) return 0;
+    function actualizarSelectCategorias() {
+        const select = document.getElementById('filtroCategoria');
+        const valorActual = select.value || 'todas';
+        const cats = Array.from(new Set(partidos.map(p => p.categoria).filter(Boolean))).sort();
 
-            let indexA = ordenDias.indexOf(a.dia);
-            let indexB = ordenDias.indexOf(b.dia);
-            
-            if (indexA !== indexB) return indexA - indexB;
-            
-            return (a.hora || "").localeCompare(b.hora || "");
+        let html = `<option value="todas">🏆 Todas las categorías</option>`;
+        cats.forEach(c => {
+            html += `<option value="${escapeHtml(c)}" ${c === valorActual ? 'selected' : ''}>🏆 ${escapeHtml(c)}</option>`;
+        });
+        select.innerHTML = html;
+    }
+
+    function cambiarMarcador(idPartido, equipoNum, delta) {
+        const partido = partidos.find(p => p.id === idPartido);
+        if (!partido) return;
+
+        const actual = borradores.get(idPartido) || {
+            g1: partido.jugado ? (Number(partido.goles1) || 0) : 0,
+            g2: partido.jugado ? (Number(partido.goles2) || 0) : 0
+        };
+
+        const clave = equipoNum === 1 ? 'g1' : 'g2';
+        const nuevoValor = Math.max(0, (Number(actual[clave]) || 0) + delta);
+        actual[clave] = nuevoValor;
+        borradores.set(idPartido, actual);
+
+        const el = document.getElementById(`g${equipoNum}-${idPartido}`);
+        if (el) el.textContent = nuevoValor;
+
+        const card = document.getElementById(`card-${idPartido}`);
+        if (card && !card.classList.contains('has-draft')) {
+            card.classList.add('has-draft');
+            const badgeGroup = card.querySelector('.badge-group');
+            if (badgeGroup && !badgeGroup.querySelector('.draft-badge')) {
+                badgeGroup.insertAdjacentHTML('beforeend', `<span class="match-badge draft-badge">✏️ Sin guardar</span>`);
+            }
+        }
+    }
+
+    function guardarBorradorEliminatoria(idPartido) {
+        const resEl = document.getElementById(`resSets-${idPartido}`);
+        const ganEl = document.getElementById(`ganador-${idPartido}`);
+        borradores.set(idPartido, {
+            resultadoSets: resEl ? resEl.value : '',
+            ganadorPos: ganEl ? ganEl.value : ''
         });
 
-        if (pendientes.length === 0) {
-            contenedor.innerHTML = `<div class="empty-state">🎉 ¡Todo al día! No hay partidos pendientes de arbitrar.</div>`;
+        const card = document.getElementById(`card-${idPartido}`);
+        if (card && !card.classList.contains('has-draft')) {
+            card.classList.add('has-draft');
+            const badgeGroup = card.querySelector('.badge-group');
+            if (badgeGroup && !badgeGroup.querySelector('.draft-badge')) {
+                badgeGroup.insertAdjacentHTML('beforeend', `<span class="match-badge draft-badge">✏️ Sin guardar</span>`);
+            }
+        }
+    }
+
+    function renderizarPartidos() {
+        const contenedor = document.getElementById('contenedorPartidos');
+        const active = document.activeElement;
+        const activeId = (active && contenedor.contains(active) && active.id) ? active.id : null;
+        const selStart = (activeId && typeof active.selectionStart === 'number') ? active.selectionStart : null;
+        const selEnd = (activeId && typeof active.selectionEnd === 'number') ? active.selectionEnd : null;
+
+        const filtroCat = document.getElementById('filtroCategoria').value;
+        const filtroEstado = document.getElementById('filtroEstado').value;
+        const filtroFase = document.getElementById('filtroFase').value;
+        const textoBusqueda = (document.getElementById('buscadorAnotador').value || "").trim().toLowerCase();
+
+        const filtrados = [...partidos]
+            .sort(compararPartidosPorHorario)
+            .filter(m => {
+                if (filtroCat !== 'todas' && m.categoria !== filtroCat) return false;
+                if (textoBusqueda !== '') {
+                    const n1 = (m.nombre1 || '').toLowerCase();
+                    const n2 = (m.nombre2 || '').toLowerCase();
+                    if (!n1.includes(textoBusqueda) && !n2.includes(textoBusqueda)) return false;
+                }
+                if (filtroEstado === 'pendientes' && m.jugado) return false;
+                if (filtroEstado === 'jugados' && !m.jugado) return false;
+                if (filtroFase === 'Grupos' && m.ronda !== 'Grupos') return false;
+                if (filtroFase === 'Fase Final' && m.ronda === 'Grupos') return false;
+                if (m.ronda !== 'Grupos' && filtroEstado === 'pendientes') {
+                    if (!m.nombre1 || !m.nombre2 || m.nombre1 === 'Por definir' || m.nombre2 === 'Por definir') {
+                        return false;
+                    }
+                }
+                return true;
+            });
+
+        if (filtrados.length === 0) {
+            contenedor.innerHTML = `<div class="empty-state">🎉 No hay partidos que coincidan con los filtros seleccionados.</div>`;
             return;
         }
 
         let html = "";
+        filtrados.forEach(m => {
+            const esFaseFinal = m.ronda !== "Grupos";
+            const tieneBorrador = borradores.has(m.id);
+            const draft = borradores.get(m.id) || {};
+            const clases = [
+                'match-card',
+                m.jugado ? 'jugado' : '',
+                esFaseFinal ? 'final' : '',
+                tieneBorrador ? 'has-draft' : ''
+            ].filter(Boolean).join(' ');
 
-        pendientes.forEach(m => {
-            let esFaseFinal = m.ronda !== "Grupos";
-            let claseTarjeta = esFaseFinal ? "match-card final" : "match-card";
-            let badgeTexto = esFaseFinal ? m.cruce : m.grupo;
-            let badgeStyle = esFaseFinal ? 'background:#8e44ad; color:white;' : '';
-            
-            let infoHorario = m.dia 
-                ? `<div class="info-horario">🗓️ ${m.dia} - 🕒 ${m.hora} <br> 📍 ${m.pista || 'Sin pista'}</div>` 
-                : `<div class="info-horario" style="color:#e74c3c;">⚠️ Sin horario asignado</div>`;
+            const badgeTexto = esFaseFinal ? (m.cruce || 'Eliminatoria') : (m.grupo || 'Grupos');
+            const infoHorario = m.dia
+                ? `<div class="info-horario">🗓️ ${escapeHtml(m.dia)} · 🕒 ${escapeHtml(m.hora || '--:--')}<br>📍 ${escapeHtml(m.pista || 'Sin campo')}</div>`
+                : `<div class="info-horario" style="color:#c0392b;">⚠️ Sin horario asignado</div>`;
 
             let controlesHtml = "";
             if (!esFaseFinal) {
-                // Nuevo panel de botones +/-
+                const valG1 = (draft.g1 !== undefined) ? draft.g1 : (m.jugado ? (Number(m.goles1) || 0) : 0);
+                const valG2 = (draft.g2 !== undefined) ? draft.g2 : (m.jugado ? (Number(m.goles2) || 0) : 0);
+                const txtBtn = m.jugado ? "Actualizar Corrección" : "Guardar Resultado Oficial";
+
                 controlesHtml = `
                     <div class="score-panel">
                         <div class="score-control">
-                            <button class="btn-counter sub" onclick="cambiarMarcador('${m.id}', 1, -1)">-</button>
-                            <span id="g1-${m.id}" class="score-display">0</span>
-                            <button class="btn-counter add" onclick="cambiarMarcador('${m.id}', 1, 1)">+</button>
+                            <button type="button" class="btn-counter sub" aria-label="Restar gol a ${escapeHtml(m.nombre1)}" onclick="cambiarMarcador('${escapeHtml(m.id)}', 1, -1)">−</button>
+                            <span id="g1-${escapeHtml(m.id)}" class="score-display">${escapeHtml(valG1)}</span>
+                            <button type="button" class="btn-counter add" aria-label="Sumar gol a ${escapeHtml(m.nombre1)}" onclick="cambiarMarcador('${escapeHtml(m.id)}', 1, 1)">+</button>
                         </div>
-                        
                         <div class="score-divider">:</div>
-                        
                         <div class="score-control">
-                            <button class="btn-counter sub" onclick="cambiarMarcador('${m.id}', 2, -1)">-</button>
-                            <span id="g2-${m.id}" class="score-display">0</span>
-                            <button class="btn-counter add" onclick="cambiarMarcador('${m.id}', 2, 1)">+</button>
+                            <button type="button" class="btn-counter sub" aria-label="Restar gol a ${escapeHtml(m.nombre2)}" onclick="cambiarMarcador('${escapeHtml(m.id)}', 2, -1)">−</button>
+                            <span id="g2-${escapeHtml(m.id)}" class="score-display">${escapeHtml(valG2)}</span>
+                            <button type="button" class="btn-counter add" aria-label="Sumar gol a ${escapeHtml(m.nombre2)}" onclick="cambiarMarcador('${escapeHtml(m.id)}', 2, 1)">+</button>
                         </div>
                     </div>
-                    <button class="btn-save" onclick="guardarResultadoLiguilla('${m.id}')">Guardar Resultado Oficial</button>
+                    <button type="button" id="btn-${escapeHtml(m.id)}" class="btn-save ${m.jugado ? 'saved' : ''}" onclick="guardarResultadoLiguilla('${escapeHtml(m.id)}')">${txtBtn}</button>
                 `;
             } else {
+                const resVal = (draft.resultadoSets !== undefined) ? draft.resultadoSets : (m.jugado ? (m.resultadoSets || '') : '');
+                let ganPos = '';
+                if (draft.ganadorPos !== undefined) {
+                    ganPos = draft.ganadorPos;
+                } else if (m.jugado && m.ganadorId) {
+                    if (m.ganadorId === m.id1) ganPos = '1';
+                    else if (m.ganadorId === m.id2) ganPos = '2';
+                }
+
                 controlesHtml = `
-                    <div style="margin-top: 15px; background: #fdf2e9; padding: 15px; border-radius: 8px; border: 1px dashed #e67e22;">
-                        <input type="text" id="resSets-${m.id}" class="input-final" placeholder="Resultado (Ej: 2-2 Pen 4-3)">
-                        <select id="ganador-${m.id}" class="select-final">
+                    <div class="final-box">
+                        <input type="text" id="resSets-${escapeHtml(m.id)}" class="search-input" placeholder="Resultado (Ej: 2-2 Pen 4-3)" value="${escapeHtml(resVal)}" oninput="guardarBorradorEliminatoria('${escapeHtml(m.id)}')">
+                        <select id="ganador-${escapeHtml(m.id)}" class="search-input" onchange="guardarBorradorEliminatoria('${escapeHtml(m.id)}')">
                             <option value="">-- Selecciona el equipo que PASA --</option>
-                            <option value="${m.id1}|${m.nombre1}">${m.nombre1}</option>
-                            <option value="${m.id2}|${m.nombre2}">${m.nombre2}</option>
+                            <option value="1" ${ganPos === '1' ? 'selected' : ''}>${escapeHtml(m.nombre1)}</option>
+                            <option value="2" ${ganPos === '2' ? 'selected' : ''}>${escapeHtml(m.nombre2)}</option>
                         </select>
                     </div>
-                    <button class="btn-save" style="background-color: #8e44ad;" onclick="guardarResultadoEliminatoria('${m.id}')">Confirmar Pase de Ronda</button>
+                    <button type="button" id="btn-${escapeHtml(m.id)}" class="btn-save final-btn" onclick="guardarResultadoEliminatoria('${escapeHtml(m.id)}')">${m.jugado ? 'Actualizar Eliminatoria' : 'Confirmar Pase de Ronda'}</button>
                 `;
             }
 
             html += `
-                <div class="${claseTarjeta}">
-                    <div class="match-header">
-                        <span class="badge" style="${badgeStyle}">${m.categoria} - ${badgeTexto}</span>
+                <article id="card-${escapeHtml(m.id)}" class="${clases}">
+                    <div class="match-top">
+                        <div class="badge-group">
+                            <span class="match-badge cat">${escapeHtml(m.categoria || 'Fútbol')}</span>
+                            <span class="match-badge ${esFaseFinal ? 'final-badge' : ''}">${escapeHtml(badgeTexto)}</span>
+                            ${tieneBorrador ? '<span class="match-badge draft-badge">✏️ Sin guardar</span>' : ''}
+                        </div>
                         ${infoHorario}
                     </div>
-                    <div class="teams">
-                        <div class="team-name" style="text-align: right;">${m.nombre1}</div>
-                        <div class="vs">VS</div>
-                        <div class="team-name" style="text-align: left;">${m.nombre2}</div>
+                    <div class="teams-versus-row">
+                        <div class="team-col" style="text-align: right;">${escapeHtml(m.nombre1 || 'Por definir')}</div>
+                        <div class="vs-pill">VS</div>
+                        <div class="team-col" style="text-align: left;">${escapeHtml(m.nombre2 || 'Por definir')}</div>
                     </div>
                     ${controlesHtml}
-                </div>
+                </article>
             `;
         });
 
         contenedor.innerHTML = html;
-    }
 
-    // Ahora lee el texto interior (innerText) en lugar del valor de un input
-    function guardarResultadoLiguilla(id) { 
-        const g1 = document.getElementById(`g1-${id}`).innerText;
-        const g2 = document.getElementById(`g2-${id}`).innerText;
-        
-        if(confirm(`¿Confirmas el resultado final ${g1} - ${g2}?`)) {
-            db.collection("partidos_futbol").doc(id).update({ 
-                goles1: parseInt(g1) || 0, 
-                goles2: parseInt(g2) || 0, 
-                jugado: true 
-            }); 
+        if (activeId) {
+            const el = document.getElementById(activeId);
+            if (el) {
+                el.focus();
+                if (selStart !== null && typeof el.setSelectionRange === 'function') {
+                    try { el.setSelectionRange(selStart, selEnd); } catch (e) {}
+                }
+            }
         }
     }
 
+    function guardarResultadoLiguilla(id) {
+        const g1 = parseInt(document.getElementById(`g1-${id}`).textContent, 10) || 0;
+        const g2 = parseInt(document.getElementById(`g2-${id}`).textContent, 10) || 0;
+        const btn = document.getElementById(`btn-${id}`);
+
+        if (!confirm(`¿Confirmas el resultado final ${g1} - ${g2}?`)) return;
+
+        btn.disabled = true;
+        btn.textContent = "Guardando...";
+
+        db.collection("partidos_futbol").doc(id).update({
+            goles1: g1,
+            goles2: g2,
+            jugado: true
+        }).then(() => {
+            borradores.remove(id);
+            btn.textContent = "✓ ¡Guardado!";
+            btn.classList.add("saved");
+        }).catch(err => {
+            alert("Error al guardar: " + err.message);
+            btn.textContent = "Reintentar";
+        }).finally(() => {
+            btn.disabled = false;
+        });
+    }
+
     function guardarResultadoEliminatoria(idPartido) {
+        const match = partidos.find(p => p.id === idPartido);
+        if (!match) return;
+
         const resultadoStr = document.getElementById(`resSets-${idPartido}`).value.trim();
-        const ganadorVal = document.getElementById(`ganador-${idPartido}`).value;
-        
-        if(!resultadoStr || !ganadorVal) {
+        const ganadorPos = document.getElementById(`ganador-${idPartido}`).value;
+
+        if (!resultadoStr || (ganadorPos !== '1' && ganadorPos !== '2')) {
             alert("Debes escribir el resultado y seleccionar quién avanza de ronda.");
             return;
         }
 
-        if(!confirm(`¿Confirmas este resultado y el equipo que pasa a la siguiente fase?`)) return;
+        const ganadorId = ganadorPos === '1' ? match.id1 : match.id2;
+        const ganadorNombre = ganadorPos === '1' ? match.nombre1 : match.nombre2;
 
-        const [ganadorId, ganadorNombre] = ganadorVal.split("|");
-        
+        if (!confirm(`¿Confirmas el resultado "${resultadoStr}" y el pase de ${ganadorNombre}?`)) return;
+
+        const btn = document.getElementById(`btn-${idPartido}`);
+        btn.disabled = true;
+        btn.textContent = "Guardando...";
+
         const avanzaA = {
-            "Semi 1": { next: "Final", pos: 1 }, 
+            "Semi 1": { next: "Final", pos: 1 },
             "Semi 2": { next: "Final", pos: 2 }
         };
 
-        db.collection("partidos_futbol").doc(idPartido).update({ 
-            resultadoSets: resultadoStr, 
-            ganadorId: ganadorId, 
-            ganadorNombre: ganadorNombre, 
-            jugado: true 
+        db.collection("partidos_futbol").doc(idPartido).update({
+            resultadoSets: resultadoStr,
+            ganadorId: ganadorId,
+            ganadorNombre: ganadorNombre,
+            jugado: true
         }).then(() => {
-            let match = partidos.find(p => p.id === idPartido);
-            if(match && avanzaA[match.cruce]) {
-                let ruta = avanzaA[match.cruce];
-                let nextMatch = partidos.find(p => p.categoria === match.categoria && p.ronda === "Fase Final" && p.cruce === ruta.next);
-                
+            borradores.remove(idPartido);
+            btn.textContent = "✓ ¡Confirmado!";
+
+            if (avanzaA[match.cruce]) {
+                const ruta = avanzaA[match.cruce];
+                const nextMatch = partidos.find(p => p.categoria === match.categoria && p.ronda === "Fase Final" && p.cruce === ruta.next);
+
                 if (nextMatch) {
-                    let updateData = {}; 
-                    if (ruta.pos === 1) { 
-                        updateData.id1 = ganadorId; updateData.nombre1 = ganadorNombre; 
-                    } else { 
-                        updateData.id2 = ganadorId; updateData.nombre2 = ganadorNombre; 
-                    }
-                    db.collection("partidos_futbol").doc(nextMatch.id).update(updateData);
+                    const updateData = (ruta.pos === 1)
+                        ? { id1: ganadorId, nombre1: ganadorNombre }
+                        : { id2: ganadorId, nombre2: ganadorNombre };
+                    return db.collection("partidos_futbol").doc(nextMatch.id).update(updateData);
                 } else {
-                    let newId = "FF-" + Date.now().toString() + Math.floor(Math.random()*1000);
-                    let newData = { 
-                        id: newId, 
-                        id1: ruta.pos === 1 ? ganadorId : "", nombre1: ruta.pos === 1 ? ganadorNombre : "Por definir", 
-                        id2: ruta.pos === 2 ? ganadorId : "", nombre2: ruta.pos === 2 ? ganadorNombre : "Por definir", 
-                        categoria: match.categoria, grupo: "Fase Final", ronda: "Fase Final", cruce: ruta.next, 
-                        jugado: false, goles1: 0, goles2: 0, resultadoSets: "", dia: "", hora: "", pista: "" 
-                    };
-                    db.collection("partidos_futbol").doc(newId).set(newData);
+                    const newId = "FF-" + Date.now().toString() + Math.floor(Math.random() * 1000);
+                    return db.collection("partidos_futbol").doc(newId).set({
+                        id: newId,
+                        id1: ruta.pos === 1 ? ganadorId : "",
+                        nombre1: ruta.pos === 1 ? ganadorNombre : "Por definir",
+                        id2: ruta.pos === 2 ? ganadorId : "",
+                        nombre2: ruta.pos === 2 ? ganadorNombre : "Por definir",
+                        categoria: match.categoria,
+                        grupo: "Fase Final",
+                        ronda: "Fase Final",
+                        cruce: ruta.next,
+                        jugado: false,
+                        goles1: 0,
+                        goles2: 0,
+                        resultadoSets: "",
+                        dia: "",
+                        hora: "",
+                        pista: ""
+                    });
                 }
             }
+        }).catch(err => {
+            alert("Error al guardar: " + err.message);
+            btn.textContent = "Reintentar";
+        }).finally(() => {
+            btn.disabled = false;
         });
     }
 </script>

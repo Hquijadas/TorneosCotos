@@ -1,0 +1,428 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — TorneosCotos (Firebase Project: padel-4d591)
+// ===============================================================
+//
+// Reglas de seguridad prototipo para el portal público de torneos
+// (Fútbol, Mus, Pádel y Tenis).
+//
+// Política de acceso general:
+//   - Lectura pública (sin autenticación) SOLO en las 8 colecciones
+//     de resultados/equipos del torneo para permitir seguimiento en
+//     tiempo real (onSnapshot) desde GitHub Pages.
+//     IMPORTANTE: NO guardar datos personales sensibles (PII como
+//     teléfonos, correos o direcciones) en estas colecciones públicas.
+//   - Escritura (create, update, delete) restringida EXCLUSIVAMENTE a
+//     árbitros/organizadores autorizados cuya cuenta de Firebase Auth
+//     esté dada de alta en la lista blanca `/arbitros/{uid}` (gestionada
+//     solo desde Firebase Console / Admin SDK) o posea el custom claim
+//     `admin: true`. Esto impide que cualquier usuario que se autorregistre
+//     mediante la API pública de Firebase Auth pueda modificar datos.
+//   - Denegación por defecto (default deny) para cualquier otra ruta.
+//
+// ---------------------------------------------------------------
+// 1. Collection: equipos_futbol
+//    Document ID: string (id del equipo)
+//    Access: Public read; authorized referee/organizer write
+//    Fields:
+//      - id: string (required, 1..100 chars, immutable on update)
+//      - nombre: string (required, 1..150 chars)
+//      - categoria: string (optional, 0..60 chars)
+//      - grupo: string (optional, 0..60 chars)
+//
+// 2. Collection: partidos_futbol
+//    Document ID: string (id del partido, ej. "FF-...")
+//    Access: Public read; authorized referee/organizer create/update/delete
+//    Fields:
+//      - id: string (required, 1..100 chars, immutable on update)
+//      - ronda: string (required, 1..60 chars)
+//      - id1, id2: string (optional, 0..100 chars)
+//      - nombre1, nombre2: string (optional, 0..150 chars)
+//      - categoria: string (optional, 0..60 chars)
+//      - grupo: string (optional, 0..60 chars)
+//      - cruce: string (optional, 0..100 chars)
+//      - jugado: bool (optional/nullable)
+//      - goles1, goles2: int (optional/nullable, 0..200)
+//      - resultadoSets: string (optional, 0..100 chars)
+//      - ganadorId: string (optional, 0..100 chars)
+//      - ganadorNombre: string (optional, 0..150 chars)
+//      - dia: string (optional, 0..40 chars)
+//      - hora: string (optional, 0..20 chars)
+//      - pista: string (optional, 0..80 chars)
+//
+// 3. Collection: parejas_mus
+//    Document ID: string (id de la pareja)
+//    Access: Public read; authorized referee/organizer write
+//    Fields:
+//      - id: string (required, 1..100 chars, immutable on update)
+//      - nombre: string (required, 1..150 chars)
+//      - grupo: string (optional, 0..60 chars)
+//
+// 4. Collection: partidos_mus
+//    Document ID: string (id de la partida, ej. "F-...")
+//    Access: Public read; authorized referee/organizer create/update/delete
+//    Fields:
+//      - id: string (required, 1..100 chars, immutable on update)
+//      - ronda: string (required, 1..60 chars)
+//      - id1, id2: string (optional, 0..100 chars)
+//      - nombre1, nombre2: string (optional, 0..150 chars)
+//      - grupo: string (optional, 0..60 chars)
+//      - cruce: string (optional, 0..100 chars)
+//      - jugado: bool (optional/nullable)
+//      - juegos1, juegos2: int (optional/nullable, 0..100)
+//
+// 5. Collection: parejas (Torneo de Pádel)
+//    Document ID: string (id de la pareja)
+//    Access: Public read; authorized referee/organizer write
+//    Fields:
+//      - id: string (required, 1..100 chars, immutable on update)
+//      - nombre: string (required, 1..150 chars)
+//      - categoria: string (optional, 0..60 chars)
+//      - grupo: string (optional, 0..60 chars)
+//
+// 6. Collection: partidos (Torneo de Pádel)
+//    Document ID: string (id del partido, ej. "FF-...")
+//    Access: Public read; authorized referee/organizer create/update/delete
+//    Fields:
+//      - id: string (required, 1..100 chars, immutable on update)
+//      - ronda: string (required, 1..60 chars)
+//      - id1, id2: string (optional, 0..100 chars)
+//      - nombre1, nombre2: string (optional, 0..150 chars)
+//      - categoria: string (optional, 0..60 chars)
+//      - grupo: string (optional, 0..60 chars)
+//      - cruce: string (optional, 0..100 chars)
+//      - jugado: bool (optional/nullable)
+//      - juegos1, juegos2: int (optional/nullable, 0..200)
+//      - resultadoSets: string (optional, 0..100 chars)
+//      - ganadorId: string (optional, 0..100 chars)
+//      - ganadorNombre: string (optional, 0..150 chars)
+//      - dia: string (optional, 0..40 chars)
+//      - hora: string (optional, 0..20 chars)
+//      - pista: string (optional, 0..80 chars)
+//
+// 7. Collection: tenis_inscritos
+//    Document ID: string (id del jugador/pareja)
+//    Access: Public read; authorized referee/organizer write
+//    Fields:
+//      - id: string (required, 1..100 chars, immutable on update)
+//      - nombre: string (required, 1..150 chars)
+//      - categoria: string (optional, 0..60 chars)
+//      - grupo: string (optional, 0..60 chars)
+//
+// 8. Collection: tenis_partidos
+//    Document ID: string (id del partido, ej. "FF-...")
+//    Access: Public read; authorized referee/organizer create/update/delete
+//    Fields:
+//      - id: string (required, 1..100 chars, immutable on update)
+//      - ronda: string (required, 1..60 chars)
+//      - id1, id2: string (optional, 0..100 chars)
+//      - nombre1, nombre2: string (optional, 0..150 chars)
+//      - categoria: string (optional, 0..60 chars)
+//      - grupo: string (optional, 0..60 chars)
+//      - cruce: string (optional, 0..100 chars)
+//      - jugado: bool (optional/nullable)
+//      - juegos1, juegos2: int (optional/nullable, 0..200)
+//      - sets1, sets2: int (optional/nullable, 0..20)
+//      - resultadoSets: string (optional, 0..100 chars)
+//      - ganadorId: string (optional, 0..100 chars)
+//      - ganadorNombre: string (optional, 0..150 chars)
+//      - dia: string (optional, 0..40 chars)
+//      - hora: string (optional, 0..20 chars)
+//      - pista: string (optional, 0..80 chars)
+//
+// 9. Collection: arbitros
+//    Document ID: {uid} (Firebase Auth User UID del árbitro/organizador)
+//    Access: Only owner can `get` their own document; `list` and all
+//            client writes are strictly denied (`false`). Managed solely
+//            from Firebase Console or Firebase Admin SDK.
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Comprueba si el usuario ha iniciado sesión en Firebase Auth
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Comprueba si el usuario autenticado coincide con el UID de la ruta
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verifica que el campo `uid` (si existe) coincida con el usuario al crear
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Verifica que el campo `uid` (si existe) no se añada, modifique ni elimine al actualizar
+    function uidNotModified() {
+      return areImmutableFieldsUnchanged(['uid']);
+    }
+
+    // Comprueba si el token incluye el custom claim `admin: true` (asignado vía Admin SDK)
+    function isAdminClaim() {
+      return isAuthenticated() &&
+        'admin' in request.auth.token &&
+        request.auth.token.admin == true;
+    }
+
+    // Comprueba si el usuario autenticado es un árbitro/organizador autorizado.
+    // SEGURIDAD CRÍTICA: Como la apiKey de Firebase es pública en GitHub Pages,
+    // NO basta con `request.auth != null` (cualquiera podría registrarse con la
+    // API de accounts:signUp). Exigimos además que su UID exista en `/arbitros/{uid}`
+    // o tenga el custom claim `admin: true`.
+    function isArbitro() {
+      return isAuthenticated() && (
+        isAdminClaim() ||
+        exists(/databases/$(database)/documents/arbitros/$(request.auth.uid))
+      );
+    }
+
+    // Verifica que el documento resultante contiene los campos obligatorios
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Verifica que los campos inmutables no se modifiquen ni eliminen en un update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Protege el campo `id` contra modificaciones en actualizaciones
+    function idNotModified() {
+      return !('id' in resource.data) || areImmutableFieldsUnchanged(['id']);
+    }
+
+    // Valida un campo string obligatorio con límites de longitud (anti-DoS)
+    function isValidString(data, field, minLen, maxLen) {
+      return field in data &&
+        data[field] is string &&
+        data[field].size() >= minLen &&
+        data[field].size() <= maxLen;
+    }
+
+    // Valida un campo string opcional (omitido, null o string dentro del límite)
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Valida un campo booleano opcional (omitido, null o bool)
+    function isValidOptionalBool(data, field) {
+      return !(field in data) ||
+        data[field] == null ||
+        data[field] is bool;
+    }
+
+    // Valida un marcador entero no negativo opcional (omitido, null o int en [0, maxVal])
+    function isValidOptionalScore(data, field, maxVal) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is int && data[field] >= 0 && data[field] <= maxVal);
+    }
+
+    // ===============================================================
+    // Domain Validators (aplicados SIEMPRE en create y update)
+    // ===============================================================
+    // Nota de compatibilidad: se limita el número máximo de claves por
+    // documento y se validan estrictamente los tipos y tamaños de todos
+    // los campos principales sin rechazar posibles metadatos adicionales
+    // que puedan escribir páginas locales de organización. Cuando quieras
+    // cerrar completamente el esquema, añade `data.keys().hasOnly([...])`
+    // en cada validador con la lista exacta de campos de tu organizador.
+
+    // Validador base para equipos / parejas / inscritos
+    function isValidParticipanteBase(data) {
+      return data.keys().size() <= 20 &&
+        hasRequiredFields(['id', 'nombre']) &&
+        isValidString(data, 'id', 1, 100) &&
+        isValidString(data, 'nombre', 1, 150) &&
+        isValidOptionalString(data, 'categoria', 60) &&
+        isValidOptionalString(data, 'grupo', 60);
+    }
+
+    function isValidEquipoFutbol(data) {
+      return isValidParticipanteBase(data);
+    }
+
+    function isValidParejaMus(data) {
+      return isValidParticipanteBase(data);
+    }
+
+    function isValidParejaPadel(data) {
+      return isValidParticipanteBase(data);
+    }
+
+    function isValidInscritoTenis(data) {
+      return isValidParticipanteBase(data);
+    }
+
+    // Validador base para partidos de todos los torneos
+    // Compatible con actualizaciones parciales (.update({ goles1, goles2, jugado }),
+    // .update({ id1, nombre1 }), etc.) ya que Firestore evalúa request.resource.data
+    // sobre el documento completo resultante tras fusionar los cambios.
+    function isValidPartidoBase(data) {
+      return data.keys().size() <= 30 &&
+        hasRequiredFields(['id', 'ronda']) &&
+        isValidString(data, 'id', 1, 100) &&
+        isValidString(data, 'ronda', 1, 60) &&
+        isValidOptionalString(data, 'id1', 100) &&
+        isValidOptionalString(data, 'nombre1', 150) &&
+        isValidOptionalString(data, 'id2', 100) &&
+        isValidOptionalString(data, 'nombre2', 150) &&
+        isValidOptionalString(data, 'categoria', 60) &&
+        isValidOptionalString(data, 'grupo', 60) &&
+        isValidOptionalString(data, 'cruce', 100) &&
+        isValidOptionalBool(data, 'jugado') &&
+        isValidOptionalString(data, 'resultadoSets', 100) &&
+        isValidOptionalString(data, 'ganadorId', 100) &&
+        isValidOptionalString(data, 'ganadorNombre', 150) &&
+        isValidOptionalString(data, 'dia', 40) &&
+        isValidOptionalString(data, 'hora', 20) &&
+        isValidOptionalString(data, 'pista', 80);
+    }
+
+    function isValidPartidoFutbol(data) {
+      return isValidPartidoBase(data) &&
+        isValidOptionalScore(data, 'goles1', 200) &&
+        isValidOptionalScore(data, 'goles2', 200);
+    }
+
+    function isValidPartidoMus(data) {
+      return isValidPartidoBase(data) &&
+        isValidOptionalScore(data, 'juegos1', 100) &&
+        isValidOptionalScore(data, 'juegos2', 100);
+    }
+
+    function isValidPartidoPadel(data) {
+      return isValidPartidoBase(data) &&
+        isValidOptionalScore(data, 'juegos1', 200) &&
+        isValidOptionalScore(data, 'juegos2', 200);
+    }
+
+    function isValidPartidoTenis(data) {
+      return isValidPartidoBase(data) &&
+        isValidOptionalScore(data, 'juegos1', 200) &&
+        isValidOptionalScore(data, 'juegos2', 200) &&
+        isValidOptionalScore(data, 'sets1', 20) &&
+        isValidOptionalScore(data, 'sets2', 20);
+    }
+
+    // ===============================================================
+    // Lista Blanca de Árbitros y Organizadores: /arbitros/{uid}
+    // ===============================================================
+    // CÓMO AÑADIR UN ÁRBITRO U ORGANIZADOR EN FIREBASE CONSOLE:
+    //   1. Abre Firebase Console (https://console.firebase.google.com)
+    //      y entra en tu proyecto `padel-4d591`.
+    //   2. Ve a "Authentication" -> pestaña "Users":
+    //      - Crea la cuenta del árbitro/organizador con Email y Contraseña
+    //        (o localiza una cuenta ya creada).
+    //      - Copia su "User UID" (ejemplo: `aBcDeFgHiJkLmNoPqRsTuVwXyZ12`).
+    //   3. Ve a "Firestore Database" -> pestaña "Data":
+    //      - Si no existe, pulsa "Start collection" y llámala exactamente:
+    //        `arbitros`
+    //      - Pulsa "Add document" y en el campo "Document ID" pega el
+    //        User UID copiado en el paso 2 (NO uses Auto-ID).
+    //      - Opcionalmente añade campos descriptivos para tu control, p. ej.:
+    //          nombre (string): "Organizador Principal"
+    //          rol (string): "arbitro"
+    //      - Pulsa "Save".
+    //   4. Para revocar permisos a un árbitro en cualquier momento,
+    //      simplemente elimina su documento en `arbitros/{uid}` desde
+    //      Firebase Console.
+    //
+    // Seguridad:
+    //   - `get`: cada usuario autenticado SOLO puede consultar su propio
+    //     documento para que la interfaz de anotador compruebe si está autorizado.
+    //   - `list` y `write`: bloqueados SIEMPRE desde cliente (nadie puede
+    //     enumerar árbitros ni añadirse a sí mismo).
+    match /arbitros/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // ===============================================================
+    // 1. Torneo de Fútbol
+    // ===============================================================
+    match /equipos_futbol/{equipoId} {
+      allow read: if true;
+      allow create: if isArbitro() && uidUnchanged() && isValidEquipoFutbol(request.resource.data);
+      allow update: if isArbitro() && idNotModified() && uidNotModified() && isValidEquipoFutbol(request.resource.data);
+      allow delete: if isArbitro();
+    }
+
+    match /partidos_futbol/{partidoId} {
+      allow read: if true;
+      allow create: if isArbitro() && uidUnchanged() && isValidPartidoFutbol(request.resource.data);
+      allow update: if isArbitro() && idNotModified() && uidNotModified() && isValidPartidoFutbol(request.resource.data);
+      allow delete: if isArbitro();
+    }
+
+    // ===============================================================
+    // 2. Torneo de Mus
+    // ===============================================================
+    match /parejas_mus/{parejaId} {
+      allow read: if true;
+      allow create: if isArbitro() && uidUnchanged() && isValidParejaMus(request.resource.data);
+      allow update: if isArbitro() && idNotModified() && uidNotModified() && isValidParejaMus(request.resource.data);
+      allow delete: if isArbitro();
+    }
+
+    match /partidos_mus/{partidoId} {
+      allow read: if true;
+      allow create: if isArbitro() && uidUnchanged() && isValidPartidoMus(request.resource.data);
+      allow update: if isArbitro() && idNotModified() && uidNotModified() && isValidPartidoMus(request.resource.data);
+      allow delete: if isArbitro();
+    }
+
+    // ===============================================================
+    // 3. Torneo de Pádel
+    // ===============================================================
+    match /parejas/{parejaId} {
+      allow read: if true;
+      allow create: if isArbitro() && uidUnchanged() && isValidParejaPadel(request.resource.data);
+      allow update: if isArbitro() && idNotModified() && uidNotModified() && isValidParejaPadel(request.resource.data);
+      allow delete: if isArbitro();
+    }
+
+    match /partidos/{partidoId} {
+      allow read: if true;
+      allow create: if isArbitro() && uidUnchanged() && isValidPartidoPadel(request.resource.data);
+      allow update: if isArbitro() && idNotModified() && uidNotModified() && isValidPartidoPadel(request.resource.data);
+      allow delete: if isArbitro();
+    }
+
+    // ===============================================================
+    // 4. Torneo de Tenis
+    // ===============================================================
+    match /tenis_inscritos/{inscritoId} {
+      allow read: if true;
+      allow create: if isArbitro() && uidUnchanged() && isValidInscritoTenis(request.resource.data);
+      allow update: if isArbitro() && idNotModified() && uidNotModified() && isValidInscritoTenis(request.resource.data);
+      allow delete: if isArbitro();
+    }
+
+    match /tenis_partidos/{partidoId} {
+      allow read: if true;
+      allow create: if isArbitro() && uidUnchanged() && isValidPartidoTenis(request.resource.data);
+      allow update: if isArbitro() && idNotModified() && uidNotModified() && isValidPartidoTenis(request.resource.data);
+      allow delete: if isArbitro();
+    }
+
+    // ===============================================================
+    // Denegación por defecto (Default Deny) para cualquier otra ruta
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

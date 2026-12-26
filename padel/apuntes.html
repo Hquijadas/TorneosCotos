@@ -2,303 +2,429 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Anotador - Torneo de Pádel</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="stylesheet" href="../assets/anotador.css">
     <style>
-        :root { --primary: #27ae60; --bg: #f4f7f6; --text: #2c3e50; --success: #219150; --danger: #e74c3c; --accent: #e67e22; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 0; padding-bottom: 30px; }
-        
-        /* Cabecera pegajosa */
-        .header { background-color: var(--text); color: white; padding: 15px; text-align: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
-        .header h1 { margin: 0; font-size: 1.3em; }
-        .status-bar { background: #d4efdf; color: #1e8449; font-size: 0.8em; padding: 8px; text-align: center; font-weight: bold; }
-        .status-bar.error { background: #fadbd8; color: #c0392b; }
-
-        .container { padding: 15px; max-width: 500px; margin: 0 auto; }
-
-        /* Buscador y Filtros */
-        .search-container { margin-bottom: 15px; }
-        .search-input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #ccc; font-size: 1em; box-sizing: border-box; outline: none; transition: 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.05); background: white; }
-        .search-input:focus { border-color: var(--primary); }
-        
-        .filtros { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
-        .filtros-row { display: flex; gap: 10px; }
-        .filtros select { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #ccc; font-size: 1em; background: white; outline: none; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-
-        /* Tarjeta de Anotación */
-        .match-card { background: white; border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-left: 5px solid var(--primary); }
-        .match-card.jugado { border-left-color: var(--success); opacity: 0.9; background-color: #fdfefe; }
-        .match-card.final { border-left-color: var(--accent); }
-        
-        .match-badge { display: inline-block; background: #eee; padding: 4px 8px; border-radius: 6px; font-size: 0.8em; font-weight: bold; margin-bottom: 10px; color: #555; }
-        .match-badge.cat { background: #d4efdf; color: #1e8449; margin-right: 5px; }
-        
-        .team-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px dashed #eee; }
-        .team-row:last-of-type { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-        
-        .team-name { font-size: 1.1em; font-weight: bold; width: 65%; line-height: 1.2; }
-        
-        /* Inputs adaptados para dedos grandes */
-        .score-input { width: 60px; height: 50px; text-align: center; font-size: 1.5em; font-weight: bold; border: 2px solid #bdc3c7; border-radius: 8px; background: #fafafa; outline: none; transition: 0.2s; }
-        .score-input:focus { border-color: var(--primary); background: white; }
-        
-        .btn-save { width: 100%; background: var(--primary); color: white; border: none; padding: 15px; font-size: 1.1em; font-weight: bold; border-radius: 8px; margin-top: 15px; cursor: pointer; transition: 0.2s; }
-        .btn-save:active { transform: scale(0.98); }
-        .btn-save.saved { background: var(--success); }
-        
-        .empty-state { text-align: center; color: #7f8c8d; padding: 40px 20px; font-size: 1.1em; }
+        :root {
+            --primary: #1f9d55;
+            --primary-dark: #197a42;
+            --header-subtitle: #58d68d;
+            --accent: #d35400;
+        }
     </style>
-    
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="../assets/firebase-common.js"></script>
 </head>
 <body>
 
-    <div class="header">
-        <h1>🎾 Anotador Pádel</h1>
-    </div>
-    <div class="status-bar" id="statusNube">Conectando a Firebase...</div>
-
-    <div class="container">
-        <!-- Buscador -->
-        <div class="search-container">
-            <input type="text" id="buscadorAnotador" class="search-input" placeholder="🔍 Buscar pareja..." onkeyup="renderizarPartidos()">
+    <header class="header">
+        <div class="header-left">
+            <a href="../index.html" class="nav-link-btn">← Portal</a>
         </div>
+        <div class="header-center">
+            <h1>🎾 Anotador · Pádel</h1>
+            <p>Registro de Resultados</p>
+        </div>
+        <div class="header-right">
+            <a href="./index.html" class="nav-link-btn">Ver torneo</a>
+        </div>
+    </header>
 
-        <!-- Filtros Rápidos -->
-        <div class="filtros">
-            <select id="filtroCategoria" onchange="renderizarPartidos()" style="border-color: var(--primary); font-weight: bold;">
-                <option value="MascOro">🏆 Masculino Oro</option>
-                <option value="MascPlata">🏆 Masculino Plata</option>
-                <option value="FemOro">🏆 Femenino Oro</option>
-                <option value="FemPlata">🏆 Femenino Plata</option>
-                <option value="Mixto">🏆 Mixto</option>
-                <option value="Infantil">🏆 Infantil</option>
-            </select>
-            <div class="filtros-row">
-                <select id="filtroEstado" onchange="renderizarPartidos()">
-                    <option value="pendientes">⏳ Pendientes</option>
-                    <option value="jugados">✅ Jugados (Corregir)</option>
-                    <option value="todos">Todos</option>
-                </select>
-                <select id="filtroFase" onchange="renderizarPartidos()">
-                    <option value="todos">Todas las Fases</option>
-                    <option value="Grupos">Grupos</option>
-                    <option value="Fase Final">Eliminatorias</option>
-                </select>
+    <div class="status-bar" id="statusNube" role="status" aria-live="polite">🔒 Verificando sesión...</div>
+
+    <div class="auth-bar" id="authBar">
+        <span class="auth-user-info" id="authUserEmail"></span>
+        <button type="button" class="btn-logout" id="btnLogout">Cerrar sesión</button>
+    </div>
+
+    <main class="container">
+        <section id="loginPanel" class="auth-panel" style="display: none;">
+            <h2>🔐 Acceso para Árbitros</h2>
+            <p>Inicia sesión con tu cuenta autorizada para guardar resultados del Torneo de Pádel.</p>
+            <form id="loginForm" novalidate>
+                <div class="form-group">
+                    <label for="authEmail">Correo electrónico</label>
+                    <input type="email" id="authEmail" class="auth-input" autocomplete="username" placeholder="arbitro@ejemplo.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="authPassword">Contraseña</label>
+                    <input type="password" id="authPassword" class="auth-input" autocomplete="current-password" placeholder="••••••••" required>
+                </div>
+                <button type="submit" id="btnLogin" class="btn-login">Entrar al panel</button>
+                <div id="authError" class="auth-error" role="alert"></div>
+            </form>
+        </section>
+
+        <section id="unauthorizedPanel" class="auth-panel" style="display: none;">
+            <h2>⛔ Cuenta sin permisos de árbitro</h2>
+            <p>Has iniciado sesión como <strong id="unauthEmail"></strong>, pero tu UID todavía no está autorizado en la colección <code>arbitros</code> de Firestore.</p>
+            <div class="uid-box" id="unauthUid"></div>
+            <button type="button" id="btnCopyUid" class="btn-login" style="margin-bottom: 10px;">📋 Copiar mi UID</button>
+            <button type="button" id="btnLogoutUnauth" class="btn-logout" style="width: 100%; padding: 11px;">Cerrar sesión</button>
+        </section>
+
+        <section id="appProtected" class="app-protected">
+            <div class="search-container">
+                <input type="search" id="buscadorAnotador" class="search-input" placeholder="🔍 Buscar pareja..." aria-label="Buscar pareja" oninput="renderizarPartidos()">
             </div>
-        </div>
 
-        <div id="contenedorPartidos">
-            <!-- Las tarjetas se inyectan aquí -->
-        </div>
-    </div>
+            <div class="filtros">
+                <select id="filtroCategoria" class="primary-select" aria-label="Filtrar por categoría" onchange="renderizarPartidos()">
+                    <option value="MascOro">🏆 Masculino Oro</option>
+                    <option value="MascPlata">🏆 Masculino Plata</option>
+                    <option value="FemOro">🏆 Femenino Oro</option>
+                    <option value="FemPlata">🏆 Femenino Plata</option>
+                    <option value="Mixto">🏆 Mixto</option>
+                    <option value="Infantil">🏆 Infantil</option>
+                </select>
+                <div class="filtros-row">
+                    <select id="filtroEstado" aria-label="Filtrar por estado" onchange="renderizarPartidos()">
+                        <option value="pendientes">⏳ Pendientes</option>
+                        <option value="jugados">✅ Jugados (Corregir)</option>
+                        <option value="todos">Todos</option>
+                    </select>
+                    <select id="filtroFase" aria-label="Filtrar por fase" onchange="renderizarPartidos()">
+                        <option value="todos">Todas las Fases</option>
+                        <option value="Grupos">Grupos</option>
+                        <option value="Fase Final">Eliminatorias</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="contenedorPartidos"></div>
+        </section>
+    </main>
 
 <script>
-    window.onerror = function(msg, url, line) {
-        const status = document.getElementById('statusNube');
-        status.innerHTML = "Error JS: " + msg; status.className = "status-bar error";
-        return false;
-    };
+    const {
+        initFirebase,
+        escapeHtml,
+        crearGestorBorradores,
+        initRefereeAuth
+    } = window.TorneosCommon;
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyAEsULVtB_DGK65CseESvzAunU3_MjjaiI",
-      authDomain: "padel-4d591.firebaseapp.com",
-      projectId: "padel-4d591",
-      storageBucket: "padel-4d591.firebasestorage.app",
-      messagingSenderId: "8047356944",
-      appId: "1:8047356944:web:db6ea9e5d99ba371b2ae95",
-      measurementId: "G-1T4924FJ7E"
-    };
-
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.firestore();
+    const { db, auth } = initFirebase({ withAuth: true });
+    const borradores = crearGestorBorradores('borradores_padel_v1');
 
     const nombresCategorias = {
-        "MascOro": "Masc. Oro", "MascPlata": "Masc. Plata",
-        "FemOro": "Fem. Oro", "FemPlata": "Fem. Plata",
-        "Mixto": "Mixto", "Infantil": "Infantil"
+        "MascOro": "Masc. Oro",
+        "MascPlata": "Masc. Plata",
+        "FemOro": "Fem. Oro",
+        "FemPlata": "Fem. Plata",
+        "Mixto": "Mixto",
+        "Infantil": "Infantil"
     };
 
     let partidos = [];
+    let unsubscribePartidos = null;
 
-    db.collection("partidos").onSnapshot((qs) => { 
-        partidos = []; 
-        qs.forEach((doc) => { partidos.push(doc.data()); }); 
-        renderizarPartidos(); 
-        const status = document.getElementById('statusNube');
-        status.innerHTML = "🟢 Conectado y Sincronizado";
-        status.className = "status-bar";
-    }, (error) => {
-        const status = document.getElementById('statusNube');
-        status.innerHTML = "🔴 Error de conexión"; status.className = "status-bar error";
+    initRefereeAuth({
+        db,
+        auth,
+        onAuthorized: iniciarEscuchaPartidos,
+        onSignedOut: detenerEscuchaPartidos
     });
+
+    function iniciarEscuchaPartidos() {
+        detenerEscuchaPartidos();
+        const status = document.getElementById('statusNube');
+        status.textContent = "☁️ Conectando a la base de datos...";
+        status.className = "status-bar";
+
+        unsubscribePartidos = db.collection("partidos").onSnapshot((qs) => {
+            partidos = [];
+            qs.forEach((doc) => {
+                const data = doc.data() || {};
+                partidos.push(Object.assign({ id: doc.id }, data));
+            });
+
+            borradores.prune(partidos.map(p => p.id));
+            renderizarPartidos();
+
+            status.textContent = "🟢 Conectado y Sincronizado";
+            status.className = "status-bar success";
+        }, (error) => {
+            status.textContent = "🔴 Error de conexión: " + error.message;
+            status.className = "status-bar error";
+        });
+    }
+
+    function detenerEscuchaPartidos() {
+        if (unsubscribePartidos) {
+            unsubscribePartidos();
+            unsubscribePartidos = null;
+        }
+        partidos = [];
+    }
+
+    function marcarTarjetaBorrador(idPartido) {
+        const card = document.getElementById(`card-${idPartido}`);
+        if (card && !card.classList.contains('has-draft')) {
+            card.classList.add('has-draft');
+            const badgeGroup = card.querySelector('.badge-group');
+            if (badgeGroup && !badgeGroup.querySelector('.draft-badge')) {
+                badgeGroup.insertAdjacentHTML('beforeend', `<span class="match-badge draft-badge">✏️ Sin guardar</span>`);
+            }
+        }
+    }
+
+    function guardarBorradorGrupo(idPartido) {
+        const j1El = document.getElementById(`j1-${idPartido}`);
+        const j2El = document.getElementById(`j2-${idPartido}`);
+        borradores.set(idPartido, {
+            j1: j1El ? j1El.value : '',
+            j2: j2El ? j2El.value : ''
+        });
+        marcarTarjetaBorrador(idPartido);
+    }
+
+    function guardarBorradorFinal(idPartido) {
+        const resEl = document.getElementById(`resSets-${idPartido}`);
+        const ganEl = document.getElementById(`ganador-${idPartido}`);
+        borradores.set(idPartido, {
+            resultadoSets: resEl ? resEl.value : '',
+            ganadorPos: ganEl ? ganEl.value : ''
+        });
+        marcarTarjetaBorrador(idPartido);
+    }
 
     function renderizarPartidos() {
         const contenedor = document.getElementById('contenedorPartidos');
+        const active = document.activeElement;
+        const activeId = (active && contenedor.contains(active) && active.id) ? active.id : null;
+        const selStart = (activeId && typeof active.selectionStart === 'number') ? active.selectionStart : null;
+        const selEnd = (activeId && typeof active.selectionEnd === 'number') ? active.selectionEnd : null;
+
         const filtroCategoria = document.getElementById('filtroCategoria').value;
         const filtroEstado = document.getElementById('filtroEstado').value;
         const filtroFase = document.getElementById('filtroFase').value;
-        const textoBusqueda = (document.getElementById('buscadorAnotador').value || "").toLowerCase();
-        
+        const textoBusqueda = (document.getElementById('buscadorAnotador').value || "").trim().toLowerCase();
+
+        const pFiltrados = [...partidos].sort((a, b) =>
+            (a.ronda || "").localeCompare(b.ronda || "") ||
+            (a.cruce || a.grupo || "").localeCompare(b.cruce || b.grupo || "")
+        );
+
         let html = "";
-        
-        let pFiltrados = [...partidos].sort((a,b) => (a.ronda||"").localeCompare(b.ronda||"") || (a.cruce||a.grupo||"").localeCompare(b.cruce||b.grupo||""));
 
         pFiltrados.forEach(m => {
-            // Filtro Categoría
             if (m.categoria !== filtroCategoria) return;
 
-            // Filtro Búsqueda
             if (textoBusqueda !== "") {
-                let coincide = ((m.nombre1 || "").toLowerCase().includes(textoBusqueda)) || ((m.nombre2 || "").toLowerCase().includes(textoBusqueda));
+                const coincide = ((m.nombre1 || "").toLowerCase().includes(textoBusqueda)) ||
+                                 ((m.nombre2 || "").toLowerCase().includes(textoBusqueda));
                 if (!coincide) return;
             }
 
-            // Filtro Estado
             if (filtroEstado === "pendientes" && m.jugado) return;
             if (filtroEstado === "jugados" && !m.jugado) return;
-            
-            // Filtro Fase
             if (filtroFase === "Grupos" && m.ronda !== "Grupos") return;
             if (filtroFase === "Fase Final" && m.ronda === "Grupos") return;
 
-            // Ignorar eliminatorias sin jugadores definidos
-            if (m.ronda !== "Grupos" && (!m.nombre1 || !m.nombre2 || m.nombre1 === "Por definir" || m.nombre2 === "Por definir")) {
-                if(filtroEstado === "pendientes") return; 
+            if (m.ronda !== "Grupos" && filtroEstado === "pendientes") {
+                if (!m.nombre1 || !m.nombre2 || m.nombre1 === "Por definir" || m.nombre2 === "Por definir") return;
             }
 
-            let etiqueta = m.ronda === "Grupos" ? m.grupo : m.cruce;
-            let claseJugado = m.jugado ? "jugado" : "";
-            let claseFinal = m.ronda !== "Grupos" ? "final" : "";
-            let txtBoton = m.jugado ? "Actualizar Resultado" : "Guardar Resultado";
-            let claseBoton = m.jugado ? "saved" : "";
+            const esFinal = m.ronda !== "Grupos";
+            const etiqueta = esFinal ? (m.cruce || "Eliminatoria") : (m.grupo || "Grupos");
+            const tieneBorrador = borradores.has(m.id);
+            const draft = borradores.get(m.id) || {};
+            const txtBoton = m.jugado ? "Actualizar Resultado" : "Guardar Resultado";
+
+            const clases = [
+                'match-card',
+                m.jugado ? 'jugado' : '',
+                esFinal ? 'final' : '',
+                tieneBorrador ? 'has-draft' : ''
+            ].filter(Boolean).join(' ');
 
             let controlesAnotacion = "";
-
-            if (m.ronda === "Grupos") {
+            if (!esFinal) {
+                const val1 = (draft.j1 !== undefined) ? draft.j1 : (m.jugado ? String(m.juegos1 ?? 0) : '');
+                const val2 = (draft.j2 !== undefined) ? draft.j2 : (m.jugado ? String(m.juegos2 ?? 0) : '');
                 controlesAnotacion = `
                     <div class="team-row">
-                        <div class="team-name">${m.nombre1}</div>
-                        <input type="number" id="j1-${m.id}" class="score-input" value="${m.jugado ? m.juegos1 : ''}" inputmode="numeric" placeholder="0">
+                        <div class="team-name">${escapeHtml(m.nombre1 || 'Por definir')}</div>
+                        <input type="number" id="j1-${escapeHtml(m.id)}" class="score-input" value="${escapeHtml(val1)}" min="0" inputmode="numeric" placeholder="0" aria-label="Juegos de ${escapeHtml(m.nombre1)}" oninput="guardarBorradorGrupo('${escapeHtml(m.id)}')">
                     </div>
                     <div class="team-row">
-                        <div class="team-name">${m.nombre2}</div>
-                        <input type="number" id="j2-${m.id}" class="score-input" value="${m.jugado ? m.juegos2 : ''}" inputmode="numeric" placeholder="0">
+                        <div class="team-name">${escapeHtml(m.nombre2 || 'Por definir')}</div>
+                        <input type="number" id="j2-${escapeHtml(m.id)}" class="score-input" value="${escapeHtml(val2)}" min="0" inputmode="numeric" placeholder="0" aria-label="Juegos de ${escapeHtml(m.nombre2)}" oninput="guardarBorradorGrupo('${escapeHtml(m.id)}')">
                     </div>
                 `;
             } else {
-                let ganadorId = m.jugado ? m.ganadorId : "";
+                const resVal = (draft.resultadoSets !== undefined) ? draft.resultadoSets : (m.jugado ? (m.resultadoSets || '') : '');
+                let ganPos = '';
+                if (draft.ganadorPos !== undefined) {
+                    ganPos = draft.ganadorPos;
+                } else if (m.jugado && m.ganadorId) {
+                    if (m.ganadorId === m.id1) ganPos = '1';
+                    else if (m.ganadorId === m.id2) ganPos = '2';
+                }
+
                 controlesAnotacion = `
-                    <div style="margin-bottom: 10px; font-size: 1.1em; font-weight: bold; text-align: center;">
-                        ${m.nombre1} <br><span style="color:#7f8c8d; font-size:0.8em;">VS</span><br> ${m.nombre2}
+                    <div class="teams-versus">
+                        ${escapeHtml(m.nombre1 || 'Por definir')}<br>
+                        <span class="vs-pill">VS</span><br>
+                        ${escapeHtml(m.nombre2 || 'Por definir')}
                     </div>
-                    <input type="text" id="resSets-${m.id}" class="search-input" style="margin-bottom: 10px; text-align: center; font-weight: bold;" placeholder="Resultado Sets (Ej: 6-4, 4-6, 10-8)" value="${m.jugado ? (m.resultadoSets || '') : ''}">
-                    <select id="ganador-${m.id}" class="search-input" style="border-color: var(--accent);">
-                        <option value="">¿Selecciona Pareja Ganadora?</option>
-                        <option value="${m.id1}|${m.nombre1}" ${ganadorId === m.id1 ? 'selected' : ''}>Ganador: ${m.nombre1}</option>
-                        <option value="${m.id2}|${m.nombre2}" ${ganadorId === m.id2 ? 'selected' : ''}>Ganador: ${m.nombre2}</option>
-                    </select>
+                    <div class="final-box">
+                        <input type="text" id="resSets-${escapeHtml(m.id)}" class="search-input" style="text-align: center; font-weight: bold;" placeholder="Resultado Sets (Ej: 6-4, 4-6, 10-8)" value="${escapeHtml(resVal)}" oninput="guardarBorradorFinal('${escapeHtml(m.id)}')">
+                        <select id="ganador-${escapeHtml(m.id)}" class="search-input" onchange="guardarBorradorFinal('${escapeHtml(m.id)}')">
+                            <option value="">Selecciona la pareja ganadora</option>
+                            <option value="1" ${ganPos === '1' ? 'selected' : ''}>Ganador: ${escapeHtml(m.nombre1)}</option>
+                            <option value="2" ${ganPos === '2' ? 'selected' : ''}>Ganador: ${escapeHtml(m.nombre2)}</option>
+                        </select>
+                    </div>
                 `;
             }
 
             html += `
-                <div class="match-card ${claseJugado} ${claseFinal}">
-                    <div class="match-badge cat">${nombresCategorias[m.categoria]}</div>
-                    <div class="match-badge">${etiqueta}</div>
-                    
+                <article id="card-${escapeHtml(m.id)}" class="${clases}">
+                    <div class="match-top">
+                        <div class="badge-group">
+                            <span class="match-badge cat">${escapeHtml(nombresCategorias[m.categoria] || m.categoria)}</span>
+                            <span class="match-badge ${esFinal ? 'final-badge' : ''}">${escapeHtml(etiqueta)}</span>
+                            ${tieneBorrador ? '<span class="match-badge draft-badge">✏️ Sin guardar</span>' : ''}
+                        </div>
+                    </div>
+
                     ${controlesAnotacion}
-                    
-                    <button id="btn-${m.id}" class="btn-save ${claseBoton}" onclick="guardarResultadoPadel('${m.id}', '${m.ronda}')">${txtBoton}</button>
-                </div>
+
+                    <button type="button" id="btn-${escapeHtml(m.id)}" class="btn-save ${m.jugado ? 'saved' : ''}" onclick="guardarResultadoPadel('${escapeHtml(m.id)}')">${txtBoton}</button>
+                </article>
             `;
         });
 
         contenedor.innerHTML = html || `<div class="empty-state">No hay partidos que coincidan con los filtros. 🎾</div>`;
-    }
 
-    function guardarResultadoPadel(idPartido, ronda) {
-        const btn = document.getElementById(`btn-${idPartido}`);
-        btn.innerText = "Guardando...";
-
-        if (ronda === "Grupos") {
-            const input1 = document.getElementById(`j1-${idPartido}`).value;
-            const input2 = document.getElementById(`j2-${idPartido}`).value;
-            
-            if(input1 === "" || input2 === "") {
-                btn.innerText = "Guardar Resultado";
-                return alert("Por favor, introduce los juegos/sets de ambas parejas.");
+        if (activeId) {
+            const el = document.getElementById(activeId);
+            if (el) {
+                el.focus();
+                if (selStart !== null && typeof el.setSelectionRange === 'function') {
+                    try { el.setSelectionRange(selStart, selEnd); } catch (e) {}
+                }
             }
-            
-            db.collection("partidos").doc(idPartido).update({ 
-                juegos1: parseInt(input1), 
-                juegos2: parseInt(input2), 
-                jugado: true 
-            }).then(() => confirmarGuardado(btn)).catch(err => errorGuardado(btn, err));
-            
-        } else {
-            const resultadoStr = document.getElementById(`resSets-${idPartido}`).value.trim();
-            const ganadorVal = document.getElementById(`ganador-${idPartido}`).value;
-            
-            if(!resultadoStr || !ganadorVal) {
-                btn.innerText = "Guardar Resultado";
-                return alert("Escribe el resultado de los sets y selecciona quién ha ganado.");
-            }
-            
-            const [ganadorId, ganadorNombre] = ganadorVal.split("|");
-
-            db.collection("partidos").doc(idPartido).update({ 
-                resultadoSets: resultadoStr, 
-                ganadorId: ganadorId, 
-                ganadorNombre: ganadorNombre, 
-                jugado: true 
-            }).then(() => {
-                confirmarGuardado(btn);
-                avanzarGanadorPadel(idPartido, ganadorId, ganadorNombre);
-            }).catch(err => errorGuardado(btn, err));
         }
     }
 
-    function confirmarGuardado(btn) {
-        btn.innerText = "¡Guardado!";
-        btn.classList.add("saved");
-    }
-
-    function errorGuardado(btn, err) {
-        alert("Error al guardar: " + err.message);
-        btn.innerText = "Reintentar";
-    }
-
-    function avanzarGanadorPadel(idPartido, ganadorId, ganadorNombre) {
-        let match = partidos.find(p => p.id === idPartido);
+    function guardarResultadoPadel(idPartido) {
+        const match = partidos.find(p => p.id === idPartido);
         if (!match) return;
 
+        const btn = document.getElementById(`btn-${idPartido}`);
+        btn.disabled = true;
+        btn.textContent = "Guardando...";
+
+        if (match.ronda === "Grupos") {
+            const input1 = document.getElementById(`j1-${idPartido}`).value.trim();
+            const input2 = document.getElementById(`j2-${idPartido}`).value.trim();
+
+            if (input1 === "" || input2 === "") {
+                btn.disabled = false;
+                btn.textContent = "Guardar Resultado";
+                alert("Por favor, introduce los juegos de ambas parejas.");
+                return;
+            }
+
+            const j1 = parseInt(input1, 10);
+            const j2 = parseInt(input2, 10);
+            if (Number.isNaN(j1) || Number.isNaN(j2) || j1 < 0 || j2 < 0) {
+                btn.disabled = false;
+                btn.textContent = "Guardar Resultado";
+                alert("Introduce números enteros válidos (0 o mayor).");
+                return;
+            }
+
+            db.collection("partidos").doc(idPartido).update({
+                juegos1: j1,
+                juegos2: j2,
+                jugado: true
+            }).then(() => {
+                borradores.remove(idPartido);
+                btn.textContent = "✓ ¡Guardado!";
+                btn.classList.add("saved");
+            }).catch(err => {
+                alert("Error al guardar: " + err.message);
+                btn.textContent = "Reintentar";
+            }).finally(() => {
+                btn.disabled = false;
+            });
+        } else {
+            const resultadoStr = document.getElementById(`resSets-${idPartido}`).value.trim();
+            const ganadorPos = document.getElementById(`ganador-${idPartido}`).value;
+
+            if (!resultadoStr || (ganadorPos !== '1' && ganadorPos !== '2')) {
+                btn.disabled = false;
+                btn.textContent = "Guardar Resultado";
+                alert("Escribe el resultado de los sets y selecciona quién ha ganado.");
+                return;
+            }
+
+            const ganadorId = ganadorPos === '1' ? match.id1 : match.id2;
+            const ganadorNombre = ganadorPos === '1' ? match.nombre1 : match.nombre2;
+
+            db.collection("partidos").doc(idPartido).update({
+                resultadoSets: resultadoStr,
+                ganadorId: ganadorId,
+                ganadorNombre: ganadorNombre,
+                jugado: true
+            }).then(() => {
+                borradores.remove(idPartido);
+                btn.textContent = "✓ ¡Guardado!";
+                btn.classList.add("saved");
+                return avanzarGanadorPadel(match, ganadorId, ganadorNombre);
+            }).catch(err => {
+                alert("Error al guardar: " + err.message);
+                btn.textContent = "Reintentar";
+            }).finally(() => {
+                btn.disabled = false;
+            });
+        }
+    }
+
+    function avanzarGanadorPadel(match, ganadorId, ganadorNombre) {
         const avanzaA = {
             "1º A vs 2º C": { next: "Semi 1", pos: 1 }, "1º B vs 2º D": { next: "Semi 1", pos: 2 },
             "1º C vs 2º A": { next: "Semi 2", pos: 1 }, "1º D vs 2º B": { next: "Semi 2", pos: 2 },
             "Semi 1": { next: "Final", pos: 1 }, "Semi 2": { next: "Final", pos: 2 }
         };
 
-        if(avanzaA[match.cruce]) {
-            let ruta = avanzaA[match.cruce];
-            let nextMatch = partidos.find(p => p.categoria === match.categoria && p.ronda === "Fase Final" && p.cruce === ruta.next);
-            
-            if (nextMatch) {
-                let updateData = {}; 
-                if (ruta.pos === 1) { updateData.id1 = ganadorId; updateData.nombre1 = ganadorNombre; } 
-                else { updateData.id2 = ganadorId; updateData.nombre2 = ganadorNombre; }
-                db.collection("partidos").doc(nextMatch.id).update(updateData);
-            } else {
-                let newId = "FF-" + Date.now().toString() + Math.floor(Math.random()*1000);
-                let newData = { 
-                    id: newId, 
-                    id1: ruta.pos === 1 ? ganadorId : "", nombre1: ruta.pos === 1 ? ganadorNombre : "Por definir", 
-                    id2: ruta.pos === 2 ? ganadorId : "", nombre2: ruta.pos === 2 ? ganadorNombre : "Por definir", 
-                    categoria: match.categoria, grupo: "Fase Final", ronda: "Fase Final", cruce: ruta.next, 
-                    jugado: false, juegos1: 0, juegos2: 0, resultadoSets: "", dia: "", hora: "", pista: "" 
-                };
-                db.collection("partidos").doc(newId).set(newData);
-            }
+        if (!avanzaA[match.cruce]) return;
+
+        const ruta = avanzaA[match.cruce];
+        const nextMatch = partidos.find(p => p.categoria === match.categoria && p.ronda === "Fase Final" && p.cruce === ruta.next);
+
+        if (nextMatch) {
+            const updateData = (ruta.pos === 1)
+                ? { id1: ganadorId, nombre1: ganadorNombre }
+                : { id2: ganadorId, nombre2: ganadorNombre };
+            return db.collection("partidos").doc(nextMatch.id).update(updateData);
+        } else {
+            const newId = "FF-" + Date.now().toString() + Math.floor(Math.random() * 1000);
+            return db.collection("partidos").doc(newId).set({
+                id: newId,
+                id1: ruta.pos === 1 ? ganadorId : "",
+                nombre1: ruta.pos === 1 ? ganadorNombre : "Por definir",
+                id2: ruta.pos === 2 ? ganadorId : "",
+                nombre2: ruta.pos === 2 ? ganadorNombre : "Por definir",
+                categoria: match.categoria,
+                grupo: "Fase Final",
+                ronda: "Fase Final",
+                cruce: ruta.next,
+                jugado: false,
+                juegos1: 0,
+                juegos2: 0,
+                resultadoSets: "",
+                dia: "",
+                hora: "",
+                pista: ""
+            });
         }
     }
 </script>
