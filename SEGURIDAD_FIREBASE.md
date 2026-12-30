@@ -35,9 +35,15 @@ Para proteger los resultados oficiales de los 4 torneos y que solo los organizad
 
 ---
 
-## Enlaces de los paneles de árbitro / anotador
+## Enlaces de los paneles de organización y arbitraje
 Una vez subidos los archivos a GitHub Pages:
+- **Panel del Organizador (Bandeja de 1 clic + Cuadrante de pistas):** `https://hquijadas.github.io/TorneosCotos/organizador/index.html`
 - **Fútbol:** `https://hquijadas.github.io/TorneosCotos/Futbol/Arbitro.html`
 - **Mus:** `https://hquijadas.github.io/TorneosCotos/mus/resultadosmus.html` *(renombrado con `.html`)*
 - **Pádel:** `https://hquijadas.github.io/TorneosCotos/padel/apuntes.html`
 - **Tenis:** `https://hquijadas.github.io/TorneosCotos/tenis/anotadorTenis.html`
+
+## Cómo funcionan las nuevas propuestas y cambios de horario
+- Desde la web pública, los jugadores pueden pulsar **«📝 Enviar resultado»** (en los 4 deportes) o **«🔄 Pedir cambio»** (en Pádel, Tenis y Fútbol, mostrando solo pistas y horas libres).
+- Esos envíos se guardan como `estado: "pendiente"` en las colecciones `resultados_propuestos` y `solicitudes_cambio` sin tocar los partidos oficiales.
+- Solo tú (y las cuentas en `arbitros/{uid}`) podéis aprobar o rechazar solicitudes en 1 clic desde `organizador/index.html`. Recuerda **volver a publicar `firestore.rules`** en Firebase Console para activar estas dos colecciones con validación estricta.

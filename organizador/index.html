@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel del Organizador | Torneos Cotos</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/anotador.css">
+    <style>
+        :root {
+            --sport-dot: #415eee;
+            --sport-ring: rgba(65, 94, 238, 0.24);
+        }
+
+        .header {
+            max-width: 960px;
+        }
+
+        .auth-bar {
+            max-width: 960px;
+        }
+
+        .container {
+            max-width: 980px;
+        }
+
+        /* Accesos rápidos a los 4 anotadores */
+        .quick-panels {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .quick-panel-link {
+            text-decoration: none;
+            background: var(--color-cloud-card);
+            color: var(--color-ink);
+            font-size: 0.8rem;
+            font-weight: 500;
+            padding: 7px 14px;
+            border-radius: 9999px;
+            transition: background-color 0.16s ease;
+        }
+
+        .quick-panel-link:hover {
+            background: #dde5f2;
+        }
+
+        /* Pestañas Bevel */
+        .org-tabs {
+            background: var(--color-cloud-card);
+            border-radius: 9999px;
+            padding: 4px;
+            display: flex;
+            gap: 4px;
+            margin-bottom: 18px;
+        }
+
+        .org-tab {
+            appearance: none;
+            border: none;
+            background: transparent;
+            flex: 1;
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 500;
+            color: var(--color-body-gray);
+            padding: 10px 12px;
+            border-radius: 9999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: background-color 0.18s ease, color 0.18s ease;
+            white-space: nowrap;
+        }
+
+        .org-tab:hover {
+            color: var(--color-ink);
+        }
+
+        .org-tab.active {
+            background: var(--color-charcoal);
+            color: var(--color-cloud-card);
+        }
+
+        .tab-count {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 7px;
+            border-radius: 9999px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            background: var(--color-paper-white);
+            color: var(--color-ink);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tab-count.has-pending {
+            background: var(--color-signal-gold);
+            color: var(--color-ink);
+        }
+
+        .org-panel {
+            display: none;
+        }
+
+        .org-panel.active {
+            display: block;
+        }
+
+        /* Filtros por deporte */
+        .sport-filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .sport-pill {
+            appearance: none;
+            border: none;
+            background: var(--color-cloud-card);
+            color: var(--color-body-gray);
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 500;
+            padding: 7px 14px;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .sport-pill.active {
+            background: var(--color-charcoal);
+            color: var(--color-cloud-card);
+        }
+
+        /* Tarjetas de bandeja */
+        .inbox-card {
+            background: var(--color-cloud-card);
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 14px;
+        }
+
+        .inbox-card.resolved {
+            background: #f6f8fb;
+            padding: 14px 18px;
+        }
+
+        .inbox-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .inbox-time {
+            font-size: 0.76rem;
+            color: var(--color-body-gray);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .inbox-matchup {
+            background: var(--color-paper-white);
+            border-radius: 18px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .inbox-matchup b {
+            display: block;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--color-ink);
+        }
+
+        .inbox-score-big {
+            margin-top: 10px;
+            padding: 9px 14px;
+            border-radius: 14px;
+            background: var(--color-cloud-card);
+            font-size: 1.25rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: var(--color-ink);
+        }
+
+        .inbox-subscore {
+            font-size: 0.78rem;
+            color: var(--color-body-gray);
+            margin-top: 5px;
+        }
+
+        .schedule-compare {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .slot-box {
+            background: var(--color-cloud-card);
+            border-radius: 14px;
+            padding: 10px 12px;
+            text-align: center;
+        }
+
+        .slot-box.proposed {
+            background: #e8edff;
+        }
+
+        .slot-box small {
+            display: block;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--color-body-gray);
+            margin-bottom: 3px;
+        }
+
+        .slot-box strong {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--color-ink);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .inbox-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            font-size: 0.84rem;
+            color: var(--color-body-gray);
+            margin-bottom: 12px;
+        }
+
+        .meta-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--color-paper-white);
+            color: var(--color-ink);
+            padding: 5px 11px;
+            border-radius: 9999px;
+            font-size: 0.78rem;
+            font-weight: 500;
+        }
+
+        .meta-pill.ok {
+            background: rgba(49, 206, 1, 0.16);
+            color: #145300;
+        }
+
+        .meta-pill.warn {
+            background: #fff9db;
+            color: #713f12;
+        }
+
+        .meta-pill.danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .conflict-banner {
+            padding: 10px 14px;
+            border-radius: 14px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .conflict-banner.ok {
+            background: rgba(49, 206, 1, 0.14);
+            color: #145300;
+        }
+
+        .conflict-banner.warn {
+            background: #fff9db;
+            color: #713f12;
+        }
+
+        .conflict-banner.danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .inbox-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .btn-approve {
+            flex: 2;
+            min-width: 170px;
+            appearance: none;
+            border: none;
+            border-radius: 128px;
+            background: var(--color-charcoal);
+            color: var(--color-cloud-card);
+            padding: 12px 18px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.16s ease;
+        }
+
+        .btn-approve:hover { opacity: 0.9; }
+        .btn-approve:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn-reject {
+            flex: 1;
+            min-width: 110px;
+            appearance: none;
+            border: none;
+            border-radius: 128px;
+            background: var(--color-paper-white);
+            color: #b91c1c;
+            padding: 12px 16px;
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .btn-reject:hover { background: #fee2e2; }
+
+        .btn-wa-inline {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            text-decoration: none;
+            background: #16a34a;
+            color: #ffffff;
+            padding: 9px 14px;
+            border-radius: 128px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        /* Historial desplegable */
+        .history-details {
+            margin-top: 22px;
+            background: var(--color-cloud-card);
+            border-radius: 22px;
+            padding: 4px 14px 12px;
+        }
+
+        .history-details summary {
+            padding: 14px 6px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            color: var(--color-ink);
+        }
+
+        /* --- CUADRANTE VISUAL DE PISTAS --- */
+        .grid-controls {
+            background: var(--color-cloud-card);
+            border-radius: 22px;
+            padding: 14px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .grid-controls select {
+            flex: 1;
+            min-width: 160px;
+            padding: 11px 14px;
+            border: none;
+            border-radius: 14px;
+            background: var(--color-paper-white);
+            color: var(--color-ink);
+            font-family: inherit;
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .court-table-wrap {
+            background: var(--color-cloud-card);
+            border-radius: 24px;
+            padding: 16px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin-bottom: 20px;
+        }
+
+        .court-table {
+            width: 100%;
+            min-width: 540px;
+            border-collapse: separate;
+            border-spacing: 6px;
+        }
+
+        .court-table th {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--color-ink);
+            text-align: center;
+            padding: 8px 6px;
+            background: rgba(255, 255, 255, 0.72);
+            border-radius: 12px;
+        }
+
+        .court-table th.col-hour {
+            width: 74px;
+            color: var(--color-body-gray);
+        }
+
+        .court-table td {
+            vertical-align: top;
+            background: var(--color-paper-white);
+            border-radius: 14px;
+            padding: 10px;
+            font-size: 0.82rem;
+        }
+
+        .court-table td.cell-hour {
+            text-align: center;
+            vertical-align: middle;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: var(--color-ink);
+            background: rgba(255, 255, 255, 0.78);
+        }
+
+        .court-table td.cell-free {
+            text-align: center;
+            vertical-align: middle;
+            background: rgba(255, 255, 255, 0.45);
+            color: var(--color-body-gray);
+            font-size: 0.78rem;
+        }
+
+        .court-match-card {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .court-match-card + .court-match-card {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed #d7dfec;
+        }
+
+        .court-match-cat {
+            display: inline-block;
+            align-self: flex-start;
+            background: var(--color-cloud-card);
+            color: var(--color-ink);
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 9999px;
+        }
+
+        .court-match-cat.played {
+            background: rgba(49, 206, 1, 0.16);
+            color: #145300;
+        }
+
+        .court-match-teams {
+            font-weight: 600;
+            color: var(--color-ink);
+            line-height: 1.25;
+            word-break: break-word;
+        }
+
+        .btn-mini-move {
+            align-self: flex-start;
+            appearance: none;
+            border: none;
+            background: var(--color-charcoal);
+            color: var(--color-cloud-card);
+            font-family: inherit;
+            font-size: 0.72rem;
+            font-weight: 500;
+            padding: 5px 11px;
+            border-radius: 9999px;
+            cursor: pointer;
+            margin-top: 3px;
+        }
+
+        .btn-mini-move:hover { opacity: 0.88; }
+
+        .unscheduled-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .unscheduled-item {
+            background: var(--color-paper-white);
+            border-radius: 16px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        /* Modal mover partido manual */
+        .org-modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: rgba(31, 32, 37, 0.45);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .org-modal-overlay.open {
+            display: flex;
+        }
+
+        .org-modal {
+            width: 100%;
+            max-width: 460px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: var(--color-paper-white);
+            border-radius: 28px;
+            padding: 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+        }
+
+        .org-modal-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .org-modal-top h3 {
+            margin: 0;
+            font-size: 1.25rem;
+        }
+
+        .btn-close-modal {
+            appearance: none;
+            border: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 9999px;
+            background: var(--color-cloud-card);
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+
+        .slots-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            max-height: 230px;
+            overflow-y: auto;
+            margin-top: 8px;
+        }
+
+        .slot-chip {
+            appearance: none;
+            border: 2px solid transparent;
+            background: var(--color-cloud-card);
+            border-radius: 14px;
+            padding: 9px 10px;
+            text-align: left;
+            cursor: pointer;
+            font-family: inherit;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .slot-chip.selected {
+            background: var(--color-charcoal);
+            color: var(--color-cloud-card);
+        }
+
+        .slot-chip small {
+            font-size: 0.74rem;
+            color: var(--color-body-gray);
+        }
+
+        .slot-chip.selected small {
+            color: #cfd6e4;
+        }
+
+        @media (max-width: 600px) {
+            .org-tab {
+                font-size: 0.76rem;
+                padding: 8px 6px;
+                gap: 4px;
+            }
+
+            .schedule-compare {
+                grid-template-columns: 1fr;
+            }
+
+            .schedule-arrow {
+                text-align: center;
+                transform: rotate(90deg);
+            }
+        }
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="../assets/firebase-common.js"></script>
+</head>
+<body>
+
+    <header class="header">
+        <div class="header-left">
+            <a href="../index.html" class="nav-link-btn">← Portal</a>
+        </div>
+        <div class="header-center">
+            <h1>📥 Panel Organizador</h1>
+            <p>Bandeja 1 clic · Cuadrante</p>
+        </div>
+        <div class="header-right">
+            <a href="../index.html" class="nav-link-btn">Torneos</a>
+        </div>
+    </header>
+
+    <div class="status-bar" id="statusNube" role="status" aria-live="polite">🔒 Verificando sesión...</div>
+
+    <div class="auth-bar" id="authBar">
+        <span class="auth-user-info" id="authUserEmail"></span>
+        <button type="button" class="btn-logout" id="btnLogout">Cerrar sesión</button>
+    </div>
+
+    <main class="container">
+        <section id="loginPanel" class="auth-panel" style="display: none;">
+            <h2>🔐 Acceso Organizador</h2>
+            <p>Inicia sesión con tu cuenta autorizada para aprobar resultados, aceptar cambios de horario y gestionar el cuadrante de pistas.</p>
+            <form id="loginForm" novalidate>
+                <div class="form-group">
+                    <label for="authEmail">Correo electrónico</label>
+                    <input type="email" id="authEmail" class="auth-input" autocomplete="username" placeholder="organizador@ejemplo.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="authPassword">Contraseña</label>
+                    <input type="password" id="authPassword" class="auth-input" autocomplete="current-password" placeholder="••••••••" required>
+                </div>
+                <button type="submit" id="btnLogin" class="btn-login">Entrar al panel</button>
+                <div id="authError" class="auth-error" role="alert"></div>
+            </form>
+        </section>
+
+        <section id="unauthorizedPanel" class="auth-panel" style="display: none;">
+            <h2>⛔ Cuenta sin permisos de organizador</h2>
+            <p>Has iniciado sesión como <strong id="unauthEmail"></strong>, pero tu UID todavía no está autorizado en la colección <code>arbitros</code> de Firestore.</p>
+            <div class="uid-box" id="unauthUid"></div>
+            <button type="button" id="btnCopyUid" class="btn-login" style="margin-bottom: 10px;">📋 Copiar mi UID</button>
+            <button type="button" id="btnLogoutUnauth" class="btn-logout" style="width: 100%; padding: 11px;">Cerrar sesión</button>
+        </section>
+
+        <section id="appProtected" class="app-protected">
+            <div class="quick-panels" aria-label="Accesos a anotadores por deporte">
+                <a class="quick-panel-link" href="../Futbol/Arbitro.html">⚽ Árbitro Fútbol</a>
+                <a class="quick-panel-link" href="../mus/resultadosmus.html">🃏 Anotador Mus</a>
+                <a class="quick-panel-link" href="../padel/apuntes.html">🎾 Anotador Pádel</a>
+                <a class="quick-panel-link" href="../tenis/anotadorTenis.html">🎾 Anotador Tenis</a>
+            </div>
+
+            <div class="org-tabs" role="tablist">
+                <button type="button" class="org-tab active" role="tab" aria-selected="true" onclick="cambiarTabOrg('panel-resultados', this)">
+                    <span>📥 Resultados</span>
+                    <span class="tab-count" id="badgeResultados">0</span>
+                </button>
+                <button type="button" class="org-tab" role="tab" aria-selected="false" onclick="cambiarTabOrg('panel-cambios', this)">
+                    <span>🔄 Cambios</span>
+                    <span class="tab-count" id="badgeCambios">0</span>
+                </button>
+                <button type="button" class="org-tab" role="tab" aria-selected="false" onclick="cambiarTabOrg('panel-cuadrante', this)">
+                    <span>🗓️ Cuadrante</span>
+                </button>
+            </div>
+
+            <!-- TAB 1: BANDEJA DE RESULTADOS -->
+            <section id="panel-resultados" class="org-panel active" role="tabpanel">
+                <div class="sport-filter-bar" id="filtroResultadosDeporte">
+                    <button type="button" class="sport-pill active" data-sport="todos">Todos</button>
+                    <button type="button" class="sport-pill" data-sport="futbol">⚽ Fútbol</button>
+                    <button type="button" class="sport-pill" data-sport="mus">🃏 Mus</button>
+                    <button type="button" class="sport-pill" data-sport="padel">🎾 Pádel</button>
+                    <button type="button" class="sport-pill" data-sport="tenis">🎾 Tenis</button>
+                </div>
+                <div id="listaResultadosPendientes"></div>
+                <details class="history-details" id="historialResultadosWrap">
+                    <summary>Historial reciente de resultados</summary>
+                    <div id="listaResultadosHistorial"></div>
+                </details>
+            </section>
+
+            <!-- TAB 2: SOLICITUDES DE CAMBIO -->
+            <section id="panel-cambios" class="org-panel" role="tabpanel">
+                <div class="sport-filter-bar" id="filtroCambiosDeporte">
+                    <button type="button" class="sport-pill active" data-sport="todos">Todos</button>
+                    <button type="button" class="sport-pill" data-sport="padel">🎾 Pádel</button>
+                    <button type="button" class="sport-pill" data-sport="tenis">🎾 Tenis</button>
+                    <button type="button" class="sport-pill" data-sport="futbol">⚽ Fútbol</button>
+                </div>
+                <div id="listaCambiosPendientes"></div>
+                <details class="history-details" id="historialCambiosWrap">
+                    <summary>Historial reciente de cambios</summary>
+                    <div id="listaCambiosHistorial"></div>
+                </details>
+            </section>
+
+            <!-- TAB 3: CUADRANTE VISUAL DE PISTAS -->
+            <section id="panel-cuadrante" class="org-panel" role="tabpanel">
+                <div class="grid-controls">
+                    <select id="cuadranteDeporte" aria-label="Deporte del cuadrante" onchange="alCambiarDeporteCuadrante()">
+                        <option value="tenis">🎾 Tenis (3 pistas)</option>
+                        <option value="padel">🎾 Pádel (3 pistas)</option>
+                        <option value="futbol">⚽ Fútbol (1 campo por categoría)</option>
+                    </select>
+                    <select id="cuadranteDia" aria-label="Día del cuadrante" onchange="renderizarCuadrante()"></select>
+                </div>
+
+                <div class="court-table-wrap" id="contenedorCuadrante"></div>
+
+                <details class="history-details" open>
+                    <summary id="tituloSinHorario">📌 Partidos sin horario asignado</summary>
+                    <div id="contenedorSinHorario"></div>
+                </details>
+            </section>
+        </section>
+    </main>
+
+    <!-- Modal manual para mover o asignar hueco -->
+    <div id="modalMoverOverlay" class="org-modal-overlay" aria-hidden="true">
+        <div class="org-modal" role="dialog" aria-modal="true" aria-labelledby="modalMoverTitulo">
+            <div class="org-modal-top">
+                <h3 id="modalMoverTitulo">Mover partido</h3>
+                <button type="button" class="btn-close-modal" id="btnCerrarModalMover" aria-label="Cerrar">✕</button>
+            </div>
+            <div id="modalMoverBody"></div>
+        </div>
+    </div>
+
+<script>
+    const {
+        CONFIG_DEPORTES,
+        initFirebase,
+        escapeHtml,
+        obtenerPistasParaPartido,
+        obtenerDiasDeporte,
+        obtenerHorasDeporte,
+        detectarConflictoHorario,
+        calcularHuecosLibres,
+        formatearFechaCorta,
+        initRefereeAuth
+    } = window.TorneosCommon;
+
+    const { db, auth } = initFirebase({ withAuth: true });
+
+    let usuarioActual = null;
+    let unsubs = [];
+
+    const partidosPorDeporte = {
+        futbol: [],
+        mus: [],
+        padel: [],
+        tenis: []
+    };
+
+    let propuestasResultados = [];
+    let solicitudesCambio = [];
+
+    let filtroResDeporte = 'todos';
+    let filtroCamDeporte = 'todos';
+    let moverEstado = null;
+
+    initRefereeAuth({
+        db,
+        auth,
+        onAuthorized: function (user) {
+            usuarioActual = user;
+            iniciarSuscripciones();
+        },
+        onSignedOut: function () {
+            usuarioActual = null;
+            detenerSuscripciones();
+        }
+    });
+
+    function detenerSuscripciones() {
+        unsubs.forEach(fn => { try { fn(); } catch (e) {} });
+        unsubs = [];
+        partidosPorDeporte.futbol = [];
+        partidosPorDeporte.mus = [];
+        partidosPorDeporte.padel = [];
+        partidosPorDeporte.tenis = [];
+        propuestasResultados = [];
+        solicitudesCambio = [];
+    }
+
+    function iniciarSuscripciones() {
+        detenerSuscripciones();
+        const status = document.getElementById('statusNube');
+        status.textContent = '☁️ Sincronizando torneos y bandeja...';
+        status.className = 'status-bar';
+
+        Object.keys(CONFIG_DEPORTES).forEach(key => {
+            const col = CONFIG_DEPORTES[key].coleccionPartidos;
+            const unsub = db.collection(col).onSnapshot(qs => {
+                const list = [];
+                qs.forEach(doc => {
+                    const d = doc.data() || {};
+                    list.push(Object.assign({ id: doc.id }, d));
+                });
+                partidosPorDeporte[key] = list;
+                renderizarTodo();
+                status.textContent = '🟢 Panel sincronizado en directo';
+                status.className = 'status-bar success';
+            }, err => {
+                status.textContent = '🔴 Error cargando ' + col + ': ' + err.message;
+                status.className = 'status-bar error';
+            });
+            unsubs.push(unsub);
+        });
+
+        unsubs.push(
+            db.collection('resultados_propuestos').onSnapshot(qs => {
+                const list = [];
+                qs.forEach(doc => {
+                    const d = doc.data() || {};
+                    list.push(Object.assign({ id: doc.id }, d));
+                });
+                propuestasResultados = list.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
+                renderizarTodo();
+            }, err => console.warn('resultados_propuestos:', err.message))
+        );
+
+        unsubs.push(
+            db.collection('solicitudes_cambio').onSnapshot(qs => {
+                const list = [];
+                qs.forEach(doc => {
+                    const d = doc.data() || {};
+                    list.push(Object.assign({ id: doc.id }, d));
+                });
+                solicitudesCambio = list.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
+                renderizarTodo();
+            }, err => console.warn('solicitudes_cambio:', err.message))
+        );
+
+        alCambiarDeporteCuadrante();
+    }
+
+    function cambiarTabOrg(idPanel, btn) {
+        document.querySelectorAll('.org-panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.org-tab').forEach(b => {
+            b.classList.remove('active');
+            b.setAttribute('aria-selected', 'false');
+        });
+        document.getElementById(idPanel).classList.add('active');
+        if (btn) {
+            btn.classList.add('active');
+            btn.setAttribute('aria-selected', 'true');
+        }
+    }
+
+    document.getElementById('filtroResultadosDeporte').addEventListener('click', function (e) {
+        const btn = e.target.closest('.sport-pill[data-sport]');
+        if (!btn) return;
+        filtroResDeporte = btn.getAttribute('data-sport');
+        this.querySelectorAll('.sport-pill').forEach(b => b.classList.toggle('active', b === btn));
+        renderizarBandejaResultados();
+    });
+
+    document.getElementById('filtroCambiosDeporte').addEventListener('click', function (e) {
+        const btn = e.target.closest('.sport-pill[data-sport]');
+        if (!btn) return;
+        filtroCamDeporte = btn.getAttribute('data-sport');
+        this.querySelectorAll('.sport-pill').forEach(b => b.classList.toggle('active', b === btn));
+        renderizarBandejaCambios();
+    });
+
+    function renderizarTodo() {
+        actualizarContadores();
+        renderizarBandejaResultados();
+        renderizarBandejaCambios();
+        renderizarCuadrante();
+    }
+
+    function actualizarContadores() {
+        const nRes = propuestasResultados.filter(p => p.estado === 'pendiente').length;
+        const nCam = solicitudesCambio.filter(s => s.estado === 'pendiente').length;
+
+        const bRes = document.getElementById('badgeResultados');
+        bRes.textContent = nRes;
+        bRes.classList.toggle('has-pending', nRes > 0);
+
+        const bCam = document.getElementById('badgeCambios');
+        bCam.textContent = nCam;
+        bCam.classList.toggle('has-pending', nCam > 0);
+    }
+
+    /* ======================================================================
+       TAB 1: BANDEJA DE RESULTADOS
+       ====================================================================== */
+    function renderizarBandejaResultados() {
+        const contPend = document.getElementById('listaResultadosPendientes');
+        const contHist = document.getElementById('listaResultadosHistorial');
+
+        const filtradas = propuestasResultados.filter(p => filtroResDeporte === 'todos' || p.deporte === filtroResDeporte);
+        const pendientes = filtradas.filter(p => p.estado === 'pendiente');
+        const historial = filtradas.filter(p => p.estado !== 'pendiente').slice(0, 15);
+
+        if (pendientes.length === 0) {
+            contPend.innerHTML = '<div class="empty-state">🎉 No hay resultados pendientes de aprobación.</div>';
+        } else {
+            contPend.innerHTML = pendientes.map(p => {
+                const cfg = CONFIG_DEPORTES[p.deporte] || { icono: '🏆', nombre: p.deporte };
+                const partidoOficial = (partidosPorDeporte[p.deporte] || []).find(m => m.id === p.partidoId);
+                const yaJugado = partidoOficial && partidoOficial.jugado;
+
+                let detalleExtra = '';
+                if (p.deporte === 'tenis' && p.ronda === 'Grupos' && p.sets1 !== null && p.sets2 !== null) {
+                    detalleExtra = `<div class="inbox-subscore">Sets: ${p.sets1}-${p.sets2} · Juegos: ${p.juegos1 ?? 0}-${p.juegos2 ?? 0}</div>`;
+                } else if (p.ganadorNombre && p.ronda !== 'Grupos') {
+                    detalleExtra = `<div class="inbox-subscore">🏆 Avanza: ${escapeHtml(p.ganadorNombre)}</div>`;
+                }
+
+                const avisoYaJugado = yaJugado
+                    ? `<div class="conflict-banner warn">⚠️ Este partido ya figura como jugado oficialmente. Al aprobar, se sobrescribirá el marcador actual.</div>`
+                    : (!partidoOficial ? `<div class="conflict-banner danger">🔴 No se encontró el partido original (${escapeHtml(p.partidoId)}) en Firestore.</div>` : '');
+
+                return `
+                    <article class="inbox-card">
+                        <div class="inbox-top">
+                            <div class="badge-group">
+                                <span class="match-badge cat">${cfg.icono} ${escapeHtml(cfg.nombre)}</span>
+                                ${p.categoria ? `<span class="match-badge">${escapeHtml(p.categoria)}</span>` : ''}
+                                <span class="match-badge ${p.ronda !== 'Grupos' ? 'final-badge' : ''}">${escapeHtml(p.etiqueta || p.ronda)}</span>
+                            </div>
+                            <span class="inbox-time">${escapeHtml(formatearFechaCorta(p.creadoEn))}</span>
+                        </div>
+
+                        <div class="inbox-matchup">
+                            <b>${escapeHtml(p.nombre1)}</b>
+                            <span class="vs-pill">VS</span>
+                            <b>${escapeHtml(p.nombre2)}</b>
+                            <div class="inbox-score-big">${escapeHtml(p.resultadoTexto)}</div>
+                            ${detalleExtra}
+                        </div>
+
+                        <div class="inbox-meta">
+                            <span class="meta-pill">👤 Enviado por: ${escapeHtml(p.enviadoPor)}</span>
+                            ${p.comentario ? `<span class="meta-pill">💬 ${escapeHtml(p.comentario)}</span>` : ''}
+                        </div>
+
+                        ${avisoYaJugado}
+
+                        <div class="inbox-actions">
+                            <button type="button" class="btn-approve" id="btn-apr-res-${escapeHtml(p.id)}" ${!partidoOficial ? 'disabled' : ''} onclick="aprobarResultado('${escapeHtml(p.id)}')">✅ Aprobar y publicar</button>
+                            <button type="button" class="btn-reject" onclick="rechazarResultado('${escapeHtml(p.id)}')">❌ Rechazar</button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        if (historial.length === 0) {
+            contHist.innerHTML = '<p style="color: var(--color-body-gray); font-size: 0.85rem; padding: 8px 6px;">Sin actividad reciente todavía.</p>';
+        } else {
+            contHist.innerHTML = historial.map(p => {
+                const cfg = CONFIG_DEPORTES[p.deporte] || { icono: '🏆', nombre: p.deporte };
+                const esOk = p.estado === 'aprobado';
+                return `
+                    <article class="inbox-card resolved">
+                        <div class="inbox-top" style="margin-bottom: 4px;">
+                            <div class="badge-group">
+                                <span class="meta-pill ${esOk ? 'ok' : 'danger'}">${esOk ? '✓ Aprobado' : '✕ Rechazado'}</span>
+                                <span class="match-badge">${cfg.icono} ${escapeHtml(cfg.nombre)}${p.categoria ? ' · ' + escapeHtml(p.categoria) : ''}</span>
+                            </div>
+                            <span class="inbox-time">${escapeHtml(formatearFechaCorta(p.resueltoEn || p.creadoEn))}</span>
+                        </div>
+                        <div style="font-size: 0.88rem; color: var(--color-ink);">
+                            <b>${escapeHtml(p.nombre1)}</b> vs <b>${escapeHtml(p.nombre2)}</b> → <b>${escapeHtml(p.resultadoTexto)}</b>
+                            <span style="color: var(--color-body-gray);"> (por ${escapeHtml(p.enviadoPor)})</span>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+    }
+
+    async function aprobarResultado(propuestaId) {
+        const p = propuestasResultados.find(x => x.id === propuestaId);
+        if (!p) return;
+
+        const cfg = CONFIG_DEPORTES[p.deporte];
+        const lista = partidosPorDeporte[p.deporte] || [];
+        const match = lista.find(m => m.id === p.partidoId);
+        if (!cfg || !match) {
+            alert('No se ha encontrado el partido oficial en Firestore.');
+            return;
+        }
+
+        const btn = document.getElementById('btn-apr-res-' + propuestaId);
+        if (btn) { btn.disabled = true; btn.textContent = 'Publicando...'; }
+
+        try {
+            const esFinal = match.ronda !== 'Grupos';
+            const updateMatch = { jugado: true };
+            let ganadorId = p.ganadorId || '';
+            let ganadorNombre = p.ganadorNombre || '';
+
+            if (p.deporte === 'futbol') {
+                if (!esFinal) {
+                    updateMatch.goles1 = Number(p.goles1) || 0;
+                    updateMatch.goles2 = Number(p.goles2) || 0;
+                } else {
+                    updateMatch.resultadoSets = p.resultadoTexto;
+                    updateMatch.ganadorId = ganadorId;
+                    updateMatch.ganadorNombre = ganadorNombre;
+                }
+            } else if (p.deporte === 'mus') {
+                updateMatch.juegos1 = Number(p.juegos1) || 0;
+                updateMatch.juegos2 = Number(p.juegos2) || 0;
+                if (esFinal && !ganadorId) {
+                    ganadorId = updateMatch.juegos1 > updateMatch.juegos2 ? match.id1 : match.id2;
+                    ganadorNombre = updateMatch.juegos1 > updateMatch.juegos2 ? match.nombre1 : match.nombre2;
+                }
+            } else if (p.deporte === 'padel') {
+                if (!esFinal) {
+                    updateMatch.juegos1 = Number(p.juegos1) || 0;
+                    updateMatch.juegos2 = Number(p.juegos2) || 0;
+                } else {
+                    updateMatch.resultadoSets = p.resultadoTexto;
+                    updateMatch.ganadorId = ganadorId;
+                    updateMatch.ganadorNombre = ganadorNombre;
+                }
+            } else if (p.deporte === 'tenis') {
+                if (!esFinal) {
+                    updateMatch.resultadoSets = p.resultadoTexto;
+                    updateMatch.sets1 = Number(p.sets1) || 0;
+                    updateMatch.sets2 = Number(p.sets2) || 0;
+                    updateMatch.juegos1 = Number(p.juegos1) || 0;
+                    updateMatch.juegos2 = Number(p.juegos2) || 0;
+                } else {
+                    updateMatch.resultadoSets = p.resultadoTexto;
+                    updateMatch.ganadorId = ganadorId;
+                    updateMatch.ganadorNombre = ganadorNombre;
+                }
+            }
+
+            await db.collection(cfg.coleccionPartidos).doc(match.id).update(updateMatch);
+
+            if (esFinal && ganadorId && ganadorNombre) {
+                await avanzarGanadorEliminatoria(p.deporte, match, ganadorId, ganadorNombre);
+            }
+
+            const resolutor = (usuarioActual && (usuarioActual.email || usuarioActual.uid)) || 'organizador';
+            await db.collection('resultados_propuestos').doc(p.id).update({
+                estado: 'aprobado',
+                resueltoEn: Date.now(),
+                resueltoPor: resolutor
+            });
+
+            // Cerrar otras propuestas duplicadas pendientes para el mismo partido
+            const duplicadas = propuestasResultados.filter(x => x.id !== p.id && x.partidoId === p.partidoId && x.estado === 'pendiente');
+            for (const dup of duplicadas) {
+                await db.collection('resultados_propuestos').doc(dup.id).update({
+                    estado: 'rechazado',
+                    resueltoEn: Date.now(),
+                    resueltoPor: resolutor
+                });
+            }
+        } catch (err) {
+            alert('Error al aprobar resultado: ' + err.message);
+            if (btn) { btn.disabled = false; btn.textContent = '✅ Aprobar y publicar'; }
+        }
+    }
+
+    async function avanzarGanadorEliminatoria(deporteKey, match, ganadorId, ganadorNombre) {
+        const cfg = CONFIG_DEPORTES[deporteKey];
+        if (!cfg || !cfg.mapaAvance || !match.cruce) return;
+        const ruta = cfg.mapaAvance[match.cruce];
+        if (!ruta) return;
+
+        const lista = partidosPorDeporte[deporteKey] || [];
+        const nextMatch = lista.find(p =>
+            p.cruce === ruta.next &&
+            (deporteKey === 'mus' || (p.categoria === match.categoria && p.ronda === 'Fase Final'))
+        );
+
+        if (nextMatch) {
+            const updateData = (ruta.pos === 1)
+                ? { id1: ganadorId, nombre1: ganadorNombre }
+                : { id2: ganadorId, nombre2: ganadorNombre };
+            await db.collection(cfg.coleccionPartidos).doc(nextMatch.id).update(updateData);
+            return;
+        }
+
+        const newId = (deporteKey === 'mus' ? 'F-' : 'FF-') + Date.now().toString() + Math.floor(Math.random() * 1000);
+        const baseDoc = {
+            id: newId,
+            id1: ruta.pos === 1 ? ganadorId : '',
+            nombre1: ruta.pos === 1 ? ganadorNombre : 'Por definir',
+            id2: ruta.pos === 2 ? ganadorId : '',
+            nombre2: ruta.pos === 2 ? ganadorNombre : 'Por definir',
+            grupo: 'Fase Final',
+            ronda: deporteKey === 'mus' ? ruta.next.split(' ')[0] : 'Fase Final',
+            cruce: ruta.next,
+            jugado: false
+        };
+
+        if (deporteKey === 'futbol') {
+            Object.assign(baseDoc, { categoria: match.categoria || '', goles1: 0, goles2: 0, resultadoSets: '', dia: '', hora: '', pista: '' });
+        } else if (deporteKey === 'mus') {
+            Object.assign(baseDoc, { juegos1: 0, juegos2: 0 });
+        } else if (deporteKey === 'padel') {
+            Object.assign(baseDoc, { categoria: match.categoria || '', juegos1: 0, juegos2: 0, resultadoSets: '', dia: '', hora: '', pista: '' });
+        } else if (deporteKey === 'tenis') {
+            Object.assign(baseDoc, { categoria: match.categoria || '', juegos1: 0, juegos2: 0, sets1: 0, sets2: 0, resultadoSets: '', dia: '', hora: '', pista: '' });
+        }
+
+        await db.collection(cfg.coleccionPartidos).doc(newId).set(baseDoc);
+    }
+
+    async function rechazarResultado(propuestaId) {
+        if (!confirm('¿Rechazar esta propuesta de resultado?')) return;
+        const resolutor = (usuarioActual && (usuarioActual.email || usuarioActual.uid)) || 'organizador';
+        try {
+            await db.collection('resultados_propuestos').doc(propuestaId).update({
+                estado: 'rechazado',
+                resueltoEn: Date.now(),
+                resueltoPor: resolutor
+            });
+        } catch (err) {
+            alert('Error al rechazar: ' + err.message);
+        }
+    }
+
+    /* ======================================================================
+       TAB 2: SOLICITUDES DE CAMBIO DE HORARIO
+       ====================================================================== */
+    function renderizarBandejaCambios() {
+        const contPend = document.getElementById('listaCambiosPendientes');
+        const contHist = document.getElementById('listaCambiosHistorial');
+
+        const filtradas = solicitudesCambio.filter(s => filtroCamDeporte === 'todos' || s.deporte === filtroCamDeporte);
+        const pendientes = filtradas.filter(s => s.estado === 'pendiente');
+        const historial = filtradas.filter(s => s.estado !== 'pendiente').slice(0, 15);
+
+        if (pendientes.length === 0) {
+            contPend.innerHTML = '<div class="empty-state">🎉 No hay solicitudes de cambio de partido pendientes.</div>';
+        } else {
+            contPend.innerHTML = pendientes.map(s => {
+                const cfg = CONFIG_DEPORTES[s.deporte] || { icono: '🏆', nombre: s.deporte };
+                const lista = partidosPorDeporte[s.deporte] || [];
+                const partidoOficial = lista.find(m => m.id === s.partidoId);
+
+                let bannerHtml = '';
+                let pistaOcupada = false;
+
+                if (!partidoOficial) {
+                    bannerHtml = `<div class="conflict-banner danger">🔴 No se encontró el partido original en Firestore.</div>`;
+                    pistaOcupada = true;
+                } else {
+                    const conf = detectarConflictoHorario({
+                        partido: partidoOficial,
+                        partidos: lista,
+                        dia: s.diaPropuesto,
+                        hora: s.horaPropuesta,
+                        pista: s.pistaPropuesta
+                    });
+                    if (conf.choquePista) {
+                        pistaOcupada = true;
+                        bannerHtml = `<div class="conflict-banner danger">🔴 Pista ocupada en tiempo real por: <b>${escapeHtml(conf.choquePista.nombre1)} vs ${escapeHtml(conf.choquePista.nombre2)}</b>.</div>`;
+                    } else if (conf.choqueJugador) {
+                        bannerHtml = `<div class="conflict-banner warn">🟠 Pista libre, pero uno de los participantes ya tiene partido a las ${escapeHtml(s.horaPropuesta)} (${escapeHtml(conf.choqueJugador.nombre1)} vs ${escapeHtml(conf.choqueJugador.nombre2)}).</div>`;
+                    } else {
+                        bannerHtml = `<div class="conflict-banner ok">🟢 Semáforo verde: ${escapeHtml(s.pistaPropuesta)} está libre el ${escapeHtml(s.diaPropuesto)} a las ${escapeHtml(s.horaPropuesta)} y sin choques.</div>`;
+                    }
+                }
+
+                const actualTxt = (s.diaActual && s.horaActual)
+                    ? `${s.diaActual} · ${s.horaActual}${s.pistaActual ? ' · ' + s.pistaActual : ''}`
+                    : 'Sin horario';
+                const propTxt = `${s.diaPropuesto} · ${s.horaPropuesta} · ${s.pistaPropuesta}`;
+
+                return `
+                    <article class="inbox-card">
+                        <div class="inbox-top">
+                            <div class="badge-group">
+                                <span class="match-badge cat">${cfg.icono} ${escapeHtml(cfg.nombre)}</span>
+                                ${s.categoria ? `<span class="match-badge">${escapeHtml(s.categoria)}</span>` : ''}
+                                <span class="match-badge ${s.ronda !== 'Grupos' ? 'final-badge' : ''}">${escapeHtml(s.etiqueta || s.ronda)}</span>
+                            </div>
+                            <span class="inbox-time">${escapeHtml(formatearFechaCorta(s.creadoEn))}</span>
+                        </div>
+
+                        <div class="inbox-matchup">
+                            <b>${escapeHtml(s.nombre1)}</b>
+                            <span class="vs-pill">VS</span>
+                            <b>${escapeHtml(s.nombre2)}</b>
+
+                            <div class="schedule-compare">
+                                <div class="slot-box">
+                                    <small>Horario actual</small>
+                                    <strong>${escapeHtml(actualTxt)}</strong>
+                                </div>
+                                <div class="schedule-arrow" style="font-weight: 600; color: var(--color-body-gray);">→</div>
+                                <div class="slot-box proposed">
+                                    <small>Nuevo hueco pedido</small>
+                                    <strong>${escapeHtml(propTxt)}</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="inbox-meta">
+                            <span class="meta-pill">👤 Pide: ${escapeHtml(s.solicitadoPor)}</span>
+                            <span class="meta-pill ${s.rivalConfirmado ? 'ok' : 'warn'}">${s.rivalConfirmado ? '✓ Rival de acuerdo' : '⚠️ Confirmar con rival'}</span>
+                            ${s.motivo ? `<span class="meta-pill">💬 ${escapeHtml(s.motivo)}</span>` : ''}
+                        </div>
+
+                        ${bannerHtml}
+
+                        <div class="inbox-actions">
+                            <button type="button" class="btn-approve" id="btn-apr-chg-${escapeHtml(s.id)}" ${pistaOcupada ? 'disabled' : ''} onclick="aprobarCambio('${escapeHtml(s.id)}')">✅ Aprobar y mover partido</button>
+                            <button type="button" class="btn-reject" onclick="rechazarCambio('${escapeHtml(s.id)}')">❌ Rechazar</button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        if (historial.length === 0) {
+            contHist.innerHTML = '<p style="color: var(--color-body-gray); font-size: 0.85rem; padding: 8px 6px;">Sin cambios resueltos todavía.</p>';
+        } else {
+            contHist.innerHTML = historial.map(s => {
+                const cfg = CONFIG_DEPORTES[s.deporte] || { icono: '🏆', nombre: s.deporte };
+                const esOk = s.estado === 'aprobado';
+                const waText = `✅ Cambio confirmado (${cfg.nombre}): ${s.nombre1} vs ${s.nombre2} pasa al ${s.diaPropuesto} a las ${s.horaPropuesta} en ${s.pistaPropuesta}. Ya está actualizado en la web.`;
+                const waUrl = 'https://wa.me/?text=' + encodeURIComponent(waText);
+                return `
+                    <article class="inbox-card resolved">
+                        <div class="inbox-top" style="margin-bottom: 6px;">
+                            <div class="badge-group">
+                                <span class="meta-pill ${esOk ? 'ok' : 'danger'}">${esOk ? '✓ Movido' : '✕ Rechazado'}</span>
+                                <span class="match-badge">${cfg.icono} ${escapeHtml(cfg.nombre)}</span>
+                            </div>
+                            <span class="inbox-time">${escapeHtml(formatearFechaCorta(s.resueltoEn || s.creadoEn))}</span>
+                        </div>
+                        <div style="font-size: 0.88rem; color: var(--color-ink); margin-bottom: ${esOk ? '8px' : '0'};">
+                            <b>${escapeHtml(s.nombre1)}</b> vs <b>${escapeHtml(s.nombre2)}</b> → <b>${escapeHtml(s.diaPropuesto)} · ${escapeHtml(s.horaPropuesta)} · ${escapeHtml(s.pistaPropuesta)}</b>
+                        </div>
+                        ${esOk ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-wa-inline">💬 Enviar confirmación por WhatsApp</a>` : ''}
+                    </article>
+                `;
+            }).join('');
+        }
+    }
+
+    async function aprobarCambio(solicitudId) {
+        const s = solicitudesCambio.find(x => x.id === solicitudId);
+        if (!s) return;
+
+        const cfg = CONFIG_DEPORTES[s.deporte];
+        const lista = partidosPorDeporte[s.deporte] || [];
+        const match = lista.find(m => m.id === s.partidoId);
+        if (!cfg || !match) return;
+
+        const conf = detectarConflictoHorario({
+            partido: match,
+            partidos: lista,
+            dia: s.diaPropuesto,
+            hora: s.horaPropuesta,
+            pista: s.pistaPropuesta
+        });
+        if (conf.choquePista) {
+            alert('La pista ya ha sido ocupada por otro partido.');
+            return;
+        }
+
+        const btn = document.getElementById('btn-apr-chg-' + solicitudId);
+        if (btn) { btn.disabled = true; btn.textContent = 'Moviendo...'; }
+
+        try {
+            await db.collection(cfg.coleccionPartidos).doc(match.id).update({
+                dia: s.diaPropuesto,
+                hora: s.horaPropuesta,
+                pista: s.pistaPropuesta
+            });
+
+            const resolutor = (usuarioActual && (usuarioActual.email || usuarioActual.uid)) || 'organizador';
+            await db.collection('solicitudes_cambio').doc(s.id).update({
+                estado: 'aprobado',
+                resueltoEn: Date.now(),
+                resueltoPor: resolutor
+            });
+        } catch (err) {
+            alert('Error al aplicar el cambio: ' + err.message);
+            if (btn) { btn.disabled = false; btn.textContent = '✅ Aprobar y mover partido'; }
+        }
+    }
+
+    async function rechazarCambio(solicitudId) {
+        if (!confirm('¿Rechazar esta solicitud de cambio de horario?')) return;
+        const resolutor = (usuarioActual && (usuarioActual.email || usuarioActual.uid)) || 'organizador';
+        try {
+            await db.collection('solicitudes_cambio').doc(solicitudId).update({
+                estado: 'rechazado',
+                resueltoEn: Date.now(),
+                resueltoPor: resolutor
+            });
+        } catch (err) {
+            alert('Error al rechazar: ' + err.message);
+        }
+    }
+
+    /* ======================================================================
+       TAB 3: CUADRANTE VISUAL DE PISTAS + MOVER EN 2 CLICS
+       ====================================================================== */
+    function alCambiarDeporteCuadrante() {
+        const deporte = document.getElementById('cuadranteDeporte').value;
+        const lista = partidosPorDeporte[deporte] || [];
+        const dias = obtenerDiasDeporte(deporte, lista);
+        const selDia = document.getElementById('cuadranteDia');
+        const actual = selDia.value;
+
+        selDia.innerHTML = dias.map(d => `<option value="${escapeHtml(d)}" ${d === actual ? 'selected' : ''}>🗓️ ${escapeHtml(d)}</option>`).join('');
+        renderizarCuadrante();
+    }
+
+    function renderizarCuadrante() {
+        const deporte = document.getElementById('cuadranteDeporte').value;
+        const selDia = document.getElementById('cuadranteDia');
+        const lista = partidosPorDeporte[deporte] || [];
+
+        if (!selDia.options.length) {
+            const dias = obtenerDiasDeporte(deporte, lista);
+            selDia.innerHTML = dias.map(d => `<option value="${escapeHtml(d)}">🗓️ ${escapeHtml(d)}</option>`).join('');
+        }
+
+        const dia = selDia.value;
+        const pistas = obtenerPistasParaPartido(deporte, null, lista);
+        const horas = obtenerHorasDeporte(deporte, lista);
+        const partidosDia = lista.filter(m => m.dia === dia);
+
+        let html = `<table class="court-table"><thead><tr><th class="col-hour">Hora</th>`;
+        pistas.forEach(p => { html += `<th>${escapeHtml(p)}</th>`; });
+        html += `</tr></thead><tbody>`;
+
+        horas.forEach(hora => {
+            html += `<tr><td class="cell-hour">${escapeHtml(hora)}</td>`;
+            pistas.forEach(pista => {
+                const enHueco = partidosDia.filter(m => m.hora === hora && m.pista === pista);
+                if (enHueco.length === 0) {
+                    html += `<td class="cell-free">Libre</td>`;
+                } else {
+                    const cards = enHueco.map(m => `
+                        <div class="court-match-card">
+                            <span class="court-match-cat ${m.jugado ? 'played' : ''}">${escapeHtml(m.categoria || '')}${m.jugado ? ' · ✓' : ''}</span>
+                            <div class="court-match-teams">${escapeHtml(m.nombre1 || 'Por definir')} vs ${escapeHtml(m.nombre2 || 'Por definir')}</div>
+                            ${!m.jugado ? `<button type="button" class="btn-mini-move" onclick="abrirModalMover('${escapeHtml(deporte)}', '${escapeHtml(m.id)}')">🔄 Mover</button>` : ''}
+                        </div>
+                    `).join('');
+                    html += `<td>${cards}</td>`;
+                }
+            });
+            html += `</tr>`;
+        });
+
+        html += `</tbody></table>`;
+        document.getElementById('contenedorCuadrante').innerHTML = html;
+
+        // Partidos sin horario asignado
+        const sinHorario = lista.filter(m => !m.jugado && (!m.dia || !m.hora) && m.nombre1 && m.nombre2 && m.nombre1 !== 'Por definir' && m.nombre2 !== 'Por definir');
+        document.getElementById('tituloSinHorario').textContent = `📌 Partidos sin horario asignado (${sinHorario.length})`;
+
+        const contSin = document.getElementById('contenedorSinHorario');
+        if (sinHorario.length === 0) {
+            contSin.innerHTML = '<p style="color: var(--color-body-gray); font-size: 0.85rem; padding: 8px 6px;">Todos los partidos pendientes tienen horario asignado.</p>';
+        } else {
+            contSin.innerHTML = '<div class="unscheduled-list">' + sinHorario.map(m => `
+                <div class="unscheduled-item">
+                    <span class="court-match-cat">${escapeHtml(m.categoria || '')} · ${escapeHtml(m.ronda === 'Grupos' ? (m.grupo || 'Grupos') : (m.cruce || 'Final'))}</span>
+                    <div class="court-match-teams">${escapeHtml(m.nombre1)} vs ${escapeHtml(m.nombre2)}</div>
+                    <button type="button" class="btn-mini-move" onclick="abrirModalMover('${escapeHtml(deporte)}', '${escapeHtml(m.id)}')">📅 Asignar hueco</button>
+                </div>
+            `).join('') + '</div>';
+        }
+    }
+
+    function abrirModalMover(deporte, matchId) {
+        const lista = partidosPorDeporte[deporte] || [];
+        const match = lista.find(m => m.id === matchId);
+        if (!match) return;
+
+        moverEstado = { deporte, match, hueco: null };
+        const dias = obtenerDiasDeporte(deporte, lista);
+        const diaInicial = (match.dia && dias.includes(match.dia)) ? match.dia : dias[0];
+
+        document.getElementById('modalMoverTitulo').textContent = match.dia ? 'Mover partido' : 'Asignar horario';
+        document.getElementById('modalMoverBody').innerHTML = `
+            <div class="inbox-matchup" style="margin-bottom: 14px;">
+                <b>${escapeHtml(match.nombre1)}</b>
+                <span class="vs-pill">VS</span>
+                <b>${escapeHtml(match.nombre2)}</b>
+                <div style="font-size: 0.78rem; color: var(--color-body-gray); margin-top: 6px;">
+                    Actual: ${escapeHtml(match.dia ? `${match.dia} · ${match.hora} · ${match.pista || ''}` : 'Sin horario')}
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="moverDiaSelect">Día</label>
+                <select id="moverDiaSelect" class="auth-input" style="background: var(--color-cloud-card);">
+                    ${dias.map(d => `<option value="${escapeHtml(d)}" ${d === diaInicial ? 'selected' : ''}>🗓️ ${escapeHtml(d)}</option>`).join('')}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Huecos libres disponibles</label>
+                <div id="moverHuecosGrid" class="slots-grid"></div>
+            </div>
+            <div id="moverWarning" class="conflict-banner warn" style="display:none;"></div>
+            <button type="button" id="btnConfirmarMover" class="btn-approve" style="width: 100%;" disabled onclick="confirmarMoverManual()">Guardar nuevo horario</button>
+        `;
+
+        const overlay = document.getElementById('modalMoverOverlay');
+        overlay.classList.add('open');
+        overlay.setAttribute('aria-hidden', 'false');
+
+        const selDia = document.getElementById('moverDiaSelect');
+        function pintarHuecos() {
+            moverEstado.hueco = null;
+            document.getElementById('btnConfirmarMover').disabled = true;
+            document.getElementById('moverWarning').style.display = 'none';
+
+            const huecos = calcularHuecosLibres({
+                deporte: deporte,
+                partido: match,
+                partidos: partidosPorDeporte[deporte] || [],
+                solicitudesPendientes: solicitudesCambio.filter(s => s.deporte === deporte && s.estado === 'pendiente'),
+                dia: selDia.value
+            });
+
+            const grid = document.getElementById('moverHuecosGrid');
+            if (huecos.length === 0) {
+                grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:14px; color:var(--color-body-gray); font-size:0.85rem;">Sin huecos libres este día.</div>';
+                return;
+            }
+
+            grid.innerHTML = huecos.map((h, idx) => `
+                <button type="button" class="slot-chip" data-idx="${idx}">
+                    <strong>${escapeHtml(h.hora)}</strong>
+                    <small>${escapeHtml(h.pista)}${h.choqueJugador ? ' · ⚠️ Choque' : ''}</small>
+                </button>
+            `).join('');
+
+            grid.onclick = function (ev) {
+                const chip = ev.target.closest('.slot-chip[data-idx]');
+                if (!chip) return;
+                const h = huecos[parseInt(chip.getAttribute('data-idx'), 10)];
+                moverEstado.hueco = h;
+                grid.querySelectorAll('.slot-chip').forEach(c => c.classList.remove('selected'));
+                chip.classList.add('selected');
+                document.getElementById('btnConfirmarMover').disabled = false;
+
+                const warn = document.getElementById('moverWarning');
+                if (h.choqueJugador) {
+                    warn.textContent = `⚠️ Aviso: hay choque de jugador con ${h.choqueJugador.nombre1} vs ${h.choqueJugador.nombre2} a las ${h.hora}.`;
+                    warn.style.display = 'block';
+                } else {
+                    warn.style.display = 'none';
+                }
+            };
+        }
+
+        selDia.addEventListener('change', pintarHuecos);
+        pintarHuecos();
+    }
+
+    function cerrarModalMover() {
+        const overlay = document.getElementById('modalMoverOverlay');
+        overlay.classList.remove('open');
+        overlay.setAttribute('aria-hidden', 'true');
+        moverEstado = null;
+    }
+
+    document.getElementById('btnCerrarModalMover').addEventListener('click', cerrarModalMover);
+    document.getElementById('modalMoverOverlay').addEventListener('click', function (e) {
+        if (e.target === this) cerrarModalMover();
+    });
+
+    async function confirmarMoverManual() {
+        if (!moverEstado || !moverEstado.hueco) return;
+        const { deporte, match, hueco } = moverEstado;
+        const cfg = CONFIG_DEPORTES[deporte];
+        const btn = document.getElementById('btnConfirmarMover');
+        btn.disabled = true;
+        btn.textContent = 'Guardando...';
+
+        try {
+            await db.collection(cfg.coleccionPartidos).doc(match.id).update({
+                dia: hueco.dia,
+                hora: hueco.hora,
+                pista: hueco.pista
+            });
+            cerrarModalMover();
+        } catch (err) {
+            alert('Error al guardar el nuevo horario: ' + err.message);
+            btn.disabled = false;
+            btn.textContent = 'Guardar nuevo horario';
+        }
+    }
+</script>
+</body>
+</html>

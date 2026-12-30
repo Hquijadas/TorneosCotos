@@ -8,17 +8,28 @@ rules_version = '2';
 // (Fútbol, Mus, Pádel y Tenis).
 //
 // Política de acceso general:
-//   - Lectura pública (sin autenticación) SOLO en las 8 colecciones
-//     de resultados/equipos del torneo para permitir seguimiento en
-//     tiempo real (onSnapshot) desde GitHub Pages.
+//   - Lectura pública (sin autenticación) en las 8 colecciones de
+//     resultados/equipos del torneo y en las 2 colecciones de buzón
+//     de jugadores (`resultados_propuestos` y `solicitudes_cambio`) para
+//     permitir seguimiento en tiempo real (onSnapshot), indicadores de
+//     pendientes y detección de huecos solicitados desde GitHub Pages.
 //     IMPORTANTE: NO guardar datos personales sensibles (PII como
 //     teléfonos, correos o direcciones) en estas colecciones públicas.
-//   - Escritura (create, update, delete) restringida EXCLUSIVAMENTE a
-//     árbitros/organizadores autorizados cuya cuenta de Firebase Auth
-//     esté dada de alta en la lista blanca `/arbitros/{uid}` (gestionada
-//     solo desde Firebase Console / Admin SDK) o posea el custom claim
-//     `admin: true`. Esto impide que cualquier usuario que se autorregistre
-//     mediante la API pública de Firebase Auth pueda modificar datos.
+//   - Escritura (create, update, delete) en las 8 colecciones del torneo
+//     restringida EXCLUSIVAMENTE a árbitros/organizadores autorizados cuya
+//     cuenta de Firebase Auth esté dada de alta en la lista blanca
+//     `/arbitros/{uid}` (gestionada solo desde Firebase Console / Admin SDK)
+//     o posea el custom claim `admin: true`. Esto impide que cualquier
+//     usuario que se autorregistre mediante la API pública de Firebase Auth
+//     pueda modificar datos oficiales.
+//   - Alta pública (create sin autenticación) intencionadamente permitida
+//     ÚNICAMENTE en `resultados_propuestos` y `solicitudes_cambio` con
+//     esquema estrictamente cerrado (`hasOnly`), validación estricta de
+//     tipos, límites de longitud anti-DoS, estado inicial forzado a
+//     `'pendiente'` y mapeo exacto deporte <-> colección. Su aprobación,
+//     rechazo, modificación y borrado quedan restringidos a `isArbitro()`.
+//     NOTA: Se recomienda activar Firebase App Check antes de un despliegue
+//     masivo para mitigar spam automatizado en las altas públicas.
 //   - Denegación por defecto (default deny) para cualquier otra ruta.
 //
 // ---------------------------------------------------------------
@@ -136,6 +147,61 @@ rules_version = '2';
 //    Access: Only owner can `get` their own document; `list` and all
 //            client writes are strictly denied (`false`). Managed solely
 //            from Firebase Console or Firebase Admin SDK.
+//
+// 10. Collection: resultados_propuestos
+//     Document ID: {propuestaId} (coincide obligatoriamente con `id`)
+//     Access: Public read; public create (strict closed schema, estado='pendiente',
+//             sin resueltoEn/resueltoPor); authorized referee/organizer update & delete
+//     Fields:
+//       - id: string (required, 1..120 chars, == propuestaId on create, immutable)
+//       - deporte: string (required, 'futbol'|'mus'|'padel'|'tenis', immutable)
+//       - coleccion: string (required, exact match with deporte, immutable)
+//       - partidoId: string (required, 1..120 chars, valid doc ID, immutable)
+//       - categoria: string (optional/nullable, 0..60 chars)
+//       - ronda: string (required, 1..60 chars)
+//       - etiqueta: string (optional/nullable, 0..100 chars)
+//       - nombre1, nombre2: string (required, 1..150 chars)
+//       - goles1, goles2: int (optional/nullable, 0..200)
+//       - juegos1, juegos2: int (optional/nullable, 0..200)
+//       - sets1, sets2: int (optional/nullable, 0..20)
+//       - resultadoTexto: string (required, 1..100 chars)
+//       - ganadorPos: string (optional/nullable, ''|'1'|'2')
+//       - ganadorId: string (optional/nullable, 0..120 chars)
+//       - ganadorNombre: string (optional/nullable, 0..150 chars)
+//       - enviadoPor: string (required, 1..80 chars; NO PII)
+//       - comentario: string (optional/nullable, 0..200 chars; NO PII)
+//       - estado: string (required; 'pendiente' on create; 'pendiente'|'aprobado'|'rechazado' on update)
+//       - creadoEn: int (required, > 0, immutable on update)
+//       - resueltoEn: int (forbidden on create; optional/nullable > 0 on update)
+//       - resueltoPor: string (forbidden on create; optional/nullable 0..120 chars on update)
+//
+// 11. Collection: solicitudes_cambio
+//     Document ID: {solicitudId} (coincide obligatoriamente con `id`)
+//     Access: Public read; public create (strict closed schema, estado='pendiente',
+//             solo futbol/padel/tenis — NO mus, sin resueltoEn/resueltoPor);
+//             authorized referee/organizer update & delete
+//     Fields:
+//       - id: string (required, 1..120 chars, == solicitudId on create, immutable)
+//       - deporte: string (required, 'futbol'|'padel'|'tenis', immutable)
+//       - coleccion: string (required, exact match with deporte, immutable)
+//       - partidoId: string (required, 1..120 chars, valid doc ID, immutable)
+//       - categoria: string (optional/nullable, 0..60 chars)
+//       - ronda: string (required, 1..60 chars)
+//       - etiqueta: string (optional/nullable, 0..100 chars)
+//       - nombre1, nombre2: string (required, 1..150 chars)
+//       - diaActual: string (optional/nullable, 0..40 chars)
+//       - horaActual: string (optional/nullable, 0..20 chars)
+//       - pistaActual: string (optional/nullable, 0..80 chars)
+//       - diaPropuesto: string (required, 1..40 chars)
+//       - horaPropuesta: string (required, 1..20 chars)
+//       - pistaPropuesta: string (required, 1..80 chars)
+//       - solicitadoPor: string (required, 1..80 chars; NO PII)
+//       - rivalConfirmado: bool (required)
+//       - motivo: string (optional/nullable, 0..200 chars; NO PII)
+//       - estado: string (required; 'pendiente' on create; 'pendiente'|'aprobado'|'rechazado' on update)
+//       - creadoEn: int (required, > 0, immutable on update)
+//       - resueltoEn: int (forbidden on create; optional/nullable > 0 on update)
+//       - resueltoPor: string (forbidden on create; optional/nullable 0..120 chars on update)
 // ===============================================================
 
 service cloud.firestore {
@@ -229,6 +295,60 @@ service cloud.firestore {
         (data[field] is int && data[field] >= 0 && data[field] <= maxVal);
     }
 
+    // Verifica que el documento contenga únicamente las claves permitidas (esquema cerrado)
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Valida un identificador de documento seguro (sin '/' ni '.' / '..', anti path-traversal)
+    function isValidDocId(data, field, minLen, maxLen) {
+      return isValidString(data, field, minLen, maxLen) &&
+        data[field].matches('^[^/]+$') &&
+        data[field] != '.' &&
+        data[field] != '..';
+    }
+
+    // Valida un entero positivo obligatorio (ej. marcas de tiempo epoch ms > 0)
+    function isValidPositiveInt(data, field) {
+      return field in data &&
+        data[field] is int &&
+        data[field] > 0;
+    }
+
+    // Valida un entero positivo opcional (omitido, null o int > 0)
+    function isValidOptionalPositiveInt(data, field) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is int && data[field] > 0);
+    }
+
+    // Valida un booleano obligatorio
+    function isValidRequiredBool(data, field) {
+      return field in data && data[field] is bool;
+    }
+
+    // Valida el mapeo exacto deporte <-> colección para propuestas de resultado
+    function isValidDeporteColeccionResultado(data) {
+      return 'deporte' in data && 'coleccion' in data &&
+        data.deporte is string && data.coleccion is string && (
+          (data.deporte == 'futbol' && data.coleccion == 'partidos_futbol') ||
+          (data.deporte == 'mus' && data.coleccion == 'partidos_mus') ||
+          (data.deporte == 'padel' && data.coleccion == 'partidos') ||
+          (data.deporte == 'tenis' && data.coleccion == 'tenis_partidos')
+        );
+    }
+
+    // Valida el mapeo exacto deporte <-> colección para solicitudes de cambio de horario
+    // (Solo deportes que permiten reprogramar pistas/campos; Mus queda excluido)
+    function isValidDeporteColeccionCambio(data) {
+      return 'deporte' in data && 'coleccion' in data &&
+        data.deporte is string && data.coleccion is string && (
+          (data.deporte == 'futbol' && data.coleccion == 'partidos_futbol') ||
+          (data.deporte == 'padel' && data.coleccion == 'partidos') ||
+          (data.deporte == 'tenis' && data.coleccion == 'tenis_partidos')
+        );
+    }
+
     // ===============================================================
     // Domain Validators (aplicados SIEMPRE en create y update)
     // ===============================================================
@@ -314,6 +434,125 @@ service cloud.firestore {
         isValidOptionalScore(data, 'juegos2', 200) &&
         isValidOptionalScore(data, 'sets1', 20) &&
         isValidOptionalScore(data, 'sets2', 20);
+    }
+
+    // Validador base de campos y límites para propuestas de resultado de jugadores
+    function isValidPropuestaResultadoBase(data) {
+      return hasRequiredFields([
+          'id', 'deporte', 'coleccion', 'partidoId', 'ronda',
+          'nombre1', 'nombre2', 'resultadoTexto', 'enviadoPor',
+          'estado', 'creadoEn'
+        ]) &&
+        isValidDocId(data, 'id', 1, 120) &&
+        isValidDeporteColeccionResultado(data) &&
+        isValidDocId(data, 'partidoId', 1, 120) &&
+        isValidOptionalString(data, 'categoria', 60) &&
+        isValidString(data, 'ronda', 1, 60) &&
+        isValidOptionalString(data, 'etiqueta', 100) &&
+        isValidString(data, 'nombre1', 1, 150) &&
+        isValidString(data, 'nombre2', 1, 150) &&
+        isValidOptionalScore(data, 'goles1', 200) &&
+        isValidOptionalScore(data, 'goles2', 200) &&
+        isValidOptionalScore(data, 'juegos1', 200) &&
+        isValidOptionalScore(data, 'juegos2', 200) &&
+        isValidOptionalScore(data, 'sets1', 20) &&
+        isValidOptionalScore(data, 'sets2', 20) &&
+        isValidString(data, 'resultadoTexto', 1, 100) &&
+        (!('ganadorPos' in data) ||
+          data.ganadorPos == null ||
+          (data.ganadorPos is string && data.ganadorPos in ['', '1', '2'])) &&
+        isValidOptionalString(data, 'ganadorId', 120) &&
+        isValidOptionalString(data, 'ganadorNombre', 150) &&
+        isValidString(data, 'enviadoPor', 1, 80) &&
+        isValidOptionalString(data, 'comentario', 200) &&
+        isValidPositiveInt(data, 'creadoEn');
+    }
+
+    // Alta pública de propuesta de resultado (esquema cerrado; prohíbe resueltoEn y resueltoPor)
+    function isValidNuevaPropuestaResultado(data, propuestaId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'deporte', 'coleccion', 'partidoId', 'categoria', 'ronda',
+          'etiqueta', 'nombre1', 'nombre2', 'goles1', 'goles2', 'juegos1',
+          'juegos2', 'sets1', 'sets2', 'resultadoTexto', 'ganadorPos',
+          'ganadorId', 'ganadorNombre', 'enviadoPor', 'comentario',
+          'estado', 'creadoEn'
+        ]) &&
+        isValidPropuestaResultadoBase(data) &&
+        data.id == propuestaId &&
+        data.estado == 'pendiente';
+    }
+
+    // Actualización de propuesta de resultado por árbitro/organizador (esquema cerrado)
+    function isValidPropuestaResultadoUpdate(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'deporte', 'coleccion', 'partidoId', 'categoria', 'ronda',
+          'etiqueta', 'nombre1', 'nombre2', 'goles1', 'goles2', 'juegos1',
+          'juegos2', 'sets1', 'sets2', 'resultadoTexto', 'ganadorPos',
+          'ganadorId', 'ganadorNombre', 'enviadoPor', 'comentario',
+          'estado', 'creadoEn', 'resueltoEn', 'resueltoPor'
+        ]) &&
+        isValidPropuestaResultadoBase(data) &&
+        data.estado is string &&
+        data.estado in ['pendiente', 'aprobado', 'rechazado'] &&
+        isValidOptionalPositiveInt(data, 'resueltoEn') &&
+        isValidOptionalString(data, 'resueltoPor', 120);
+    }
+
+    // Validador base de campos y límites para solicitudes de cambio de horario
+    function isValidSolicitudCambioBase(data) {
+      return hasRequiredFields([
+          'id', 'deporte', 'coleccion', 'partidoId', 'ronda',
+          'nombre1', 'nombre2', 'diaPropuesto', 'horaPropuesta',
+          'pistaPropuesta', 'solicitadoPor', 'rivalConfirmado',
+          'estado', 'creadoEn'
+        ]) &&
+        isValidDocId(data, 'id', 1, 120) &&
+        isValidDeporteColeccionCambio(data) &&
+        isValidDocId(data, 'partidoId', 1, 120) &&
+        isValidOptionalString(data, 'categoria', 60) &&
+        isValidString(data, 'ronda', 1, 60) &&
+        isValidOptionalString(data, 'etiqueta', 100) &&
+        isValidString(data, 'nombre1', 1, 150) &&
+        isValidString(data, 'nombre2', 1, 150) &&
+        isValidOptionalString(data, 'diaActual', 40) &&
+        isValidOptionalString(data, 'horaActual', 20) &&
+        isValidOptionalString(data, 'pistaActual', 80) &&
+        isValidString(data, 'diaPropuesto', 1, 40) &&
+        isValidString(data, 'horaPropuesta', 1, 20) &&
+        isValidString(data, 'pistaPropuesta', 1, 80) &&
+        isValidString(data, 'solicitadoPor', 1, 80) &&
+        isValidRequiredBool(data, 'rivalConfirmado') &&
+        isValidOptionalString(data, 'motivo', 200) &&
+        isValidPositiveInt(data, 'creadoEn');
+    }
+
+    // Alta pública de solicitud de cambio de horario (esquema cerrado; prohíbe resueltoEn y resueltoPor)
+    function isValidNuevaSolicitudCambio(data, solicitudId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'deporte', 'coleccion', 'partidoId', 'categoria', 'ronda',
+          'etiqueta', 'nombre1', 'nombre2', 'diaActual', 'horaActual',
+          'pistaActual', 'diaPropuesto', 'horaPropuesta', 'pistaPropuesta',
+          'solicitadoPor', 'rivalConfirmado', 'motivo', 'estado', 'creadoEn'
+        ]) &&
+        isValidSolicitudCambioBase(data) &&
+        data.id == solicitudId &&
+        data.estado == 'pendiente';
+    }
+
+    // Actualización de solicitud de cambio de horario por árbitro/organizador (esquema cerrado)
+    function isValidSolicitudCambioUpdate(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'deporte', 'coleccion', 'partidoId', 'categoria', 'ronda',
+          'etiqueta', 'nombre1', 'nombre2', 'diaActual', 'horaActual',
+          'pistaActual', 'diaPropuesto', 'horaPropuesta', 'pistaPropuesta',
+          'solicitadoPor', 'rivalConfirmado', 'motivo', 'estado', 'creadoEn',
+          'resueltoEn', 'resueltoPor'
+        ]) &&
+        isValidSolicitudCambioBase(data) &&
+        data.estado is string &&
+        data.estado in ['pendiente', 'aprobado', 'rechazado'] &&
+        isValidOptionalPositiveInt(data, 'resueltoEn') &&
+        isValidOptionalString(data, 'resueltoPor', 120);
     }
 
     // ===============================================================
@@ -415,6 +654,38 @@ service cloud.firestore {
       allow read: if true;
       allow create: if isArbitro() && uidUnchanged() && isValidPartidoTenis(request.resource.data);
       allow update: if isArbitro() && idNotModified() && uidNotModified() && isValidPartidoTenis(request.resource.data);
+      allow delete: if isArbitro();
+    }
+
+    // ===============================================================
+    // 5. Propuestas de Resultado enviadas por Jugadores
+    // ===============================================================
+    // Lectura pública para mostrar el aviso "Resultado enviado (pendiente de validar)"
+    // y evitar duplicados; alta pública con esquema estrictamente cerrado;
+    // aprobación/rechazo/borrado exclusivos de árbitros/organizadores autorizados.
+    match /resultados_propuestos/{propuestaId} {
+      allow read: if true;
+      allow create: if isValidNuevaPropuestaResultado(request.resource.data, propuestaId);
+      allow update: if isArbitro() &&
+        idNotModified() &&
+        areImmutableFieldsUnchanged(['id', 'deporte', 'coleccion', 'partidoId', 'creadoEn']) &&
+        isValidPropuestaResultadoUpdate(request.resource.data);
+      allow delete: if isArbitro();
+    }
+
+    // ===============================================================
+    // 6. Solicitudes de Cambio de Horario enviadas por Jugadores
+    // ===============================================================
+    // Lectura pública para mostrar "Cambio solicitado (pendiente)" y avisar si otro
+    // partido ya solicitó una franja libre; alta pública con esquema cerrado solo para
+    // Fútbol, Pádel y Tenis (Mus excluido); resolución exclusiva de árbitros/organizadores.
+    match /solicitudes_cambio/{solicitudId} {
+      allow read: if true;
+      allow create: if isValidNuevaSolicitudCambio(request.resource.data, solicitudId);
+      allow update: if isArbitro() &&
+        idNotModified() &&
+        areImmutableFieldsUnchanged(['id', 'deporte', 'coleccion', 'partidoId', 'creadoEn']) &&
+        isValidSolicitudCambioUpdate(request.resource.data);
       allow delete: if isArbitro();
     }
 

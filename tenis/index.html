@@ -18,6 +18,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="../assets/firebase-common.js"></script>
+    <script src="../assets/propuestas.js"></script>
 </head>
 <body>
 
@@ -118,6 +119,13 @@
     let verSoloFavoritos = false;
     let miParejaFavoritaId = storage.get('tenis_favorita_id');
 
+    window.TorneosPropuestas.init({
+        db,
+        deporte: 'tenis',
+        getPartidos: () => partidos,
+        onChange: () => filtrarYRenderizar()
+    });
+
     db.collection("tenis_inscritos").onSnapshot((qs) => {
         parejas = [];
         qs.forEach((doc) => { parejas.push(doc.data()); });
@@ -130,7 +138,10 @@
 
     db.collection("tenis_partidos").onSnapshot((qs) => {
         partidos = [];
-        qs.forEach((doc) => { partidos.push(doc.data()); });
+        qs.forEach((doc) => {
+            const d = doc.data() || {};
+            partidos.push(Object.assign({ id: doc.id }, d));
+        });
         actualizarCategoriasDinamicas();
         filtrarYRenderizar();
         renderizarClasificaciones();
@@ -301,6 +312,7 @@
                                 <b>${escapeHtml(m.nombre2 || 'Por definir')}</b>
                             </div>
                             ${resHtml}
+                            ${window.TorneosPropuestas.renderAccionesPartido(m)}
                         </div>`;
                 });
                 hGrupos += `</div></details>`;
@@ -329,6 +341,7 @@
                         <b>${escapeHtml(m.nombre2 || 'Por definir')}</b>
                     </div>
                     ${resHtml}
+                    ${window.TorneosPropuestas.renderAccionesPartido(m)}
                 </div>`;
         });
 
